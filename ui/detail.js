@@ -2,13 +2,12 @@
 // face, a seed phrase word grid and the password history sheet. A secret reaches the DOM only
 // while it is revealed (masked fields hold bullets, not the value), and always as text.
 import { html, render, raw } from '/sol.js';
-import { showMenu } from '/kit/kit.js';
 import {
   typeOf, charRuns, ringState, remainingAt, formatCode, hostOf, openableUrl, formatDate, relativeTime,
-  monogram, hueOf, cardBrand, formatCardNumber, maskCard, seedWords, strength, shortAddress,
+  monogram, hueOf, cardBrand, formatCardNumber, maskCard, seedWords, strength, shortAddress, itemMenu,
 } from '/lib.js';
 import { svg, icon } from '/icons.js';
-import { state, hooks, rp, act, fail, copy, dialog, confirmBox, startTotp, stopTotp } from '/core.js';
+import { state, hooks, rp, act, fail, copy, dialog, confirmBox, startTotp, stopTotp, session } from '/core.js';
 
 const $ = (id) => document.getElementById(id);
 const MASK = '••••••••••••';
@@ -68,18 +67,22 @@ export function copyField(key) {
 const rowOf = (id) => state.rows.find((r) => r.id === id) || state.trash.find((r) => r.id === id);
 
 let loadSeq = 0;
-/** Loads the selected item with raypass.get and repaints; stale answers are dropped. */
+/**
+ * Loads the selected item with raypass.get and repaints. Stale answers are dropped: a newer
+ * load, another selection, or a lock or vault switch since the call (the session guard).
+ */
 export async function loadItem(id, { quiet = false } = {}) {
   const seq = ++loadSeq;
+  const alive = session.guard();
   if (!quiet) { state.item = null; state.reveal.clear(); state.totp = null; stopTotp(); drawDetail(); }
   try {
     const it = await rp('get', { id });
-    if (seq !== loadSeq || state.sel !== id) return;
+    if (seq !== loadSeq || state.sel !== id || !alive()) return;
     state.item = { ...it, id };
     drawDetail();
     if (it.totp && !it.trashed) fetchTotp(id);
   } catch (e) {
-    if (seq === loadSeq) fail(e);
+    if (seq === loadSeq && alive()) fail(e);
   }
 }
 
@@ -249,9 +252,10 @@ let totpBusy = false;
 async function fetchTotp(id) {
   if (totpBusy) return;
   totpBusy = true;
+  const alive = session.guard();
   try {
     const r = await rp('totp', { id });
-    if (state.sel !== id || !state.item) return;
+    if (state.sel !== id || state.item?.id !== id || !alive()) return;
     state.totp = { ...r, id, at: Date.now() };
     const code = $('totp-code');
     if (code) code.textContent = formatCode(r.code);
@@ -302,57 +306,97 @@ function showHistory() {
 
 // ---------- actions ----------
 
-async function setFav() {
-  const row = rowOf(state.sel);
+/** Toggles an item's favourite mark (optimistically, put back if the update fails). */
+async function setFav(id = state.sel) {
+  const row = rowOf(id);
   if (!row) return;
   const fav = !row.fav;
-  row.fav = fav; if (state.item) state.item.fav = fav;
+  const alive = session.guard();
+  row.fav = fav; if (state.item?.id === id) state.item.fav = fav;
   hooks.draw();
-  if (await act('update', { id: row.id, fav }) === null) row.fav = !fav;
+  const ok = await act('update', { id, fav }) !== null;
+  if (!alive()) return;
+  if (!ok) row.fav = !fav;
   hooks.refresh();
 }
 
 /** Moves items to the Trash. */
 export async function trashItems(ids) {
+  const alive = session.guard();
   const r = await act('trash', { ids });
+  if (!alive()) return;
   if (r) { hooks.toast(ids.length === 1 ? 'Moved to Trash' : `${r.trashed} items moved to Trash`); if (ids.includes(state.sel)) hooks.select(null); }
   await hooks.refresh();
 }
 /** Restores items from the Trash. */
 export async function restoreItems(ids) {
+  const alive = session.guard();
   const r = await act('restore', { ids });
+  if (!alive()) return;
   if (r) { hooks.toast('Restored'); if (ids.includes(state.sel)) hooks.select(null); }
   await hooks.refresh();
 }
 /** Deletes items in the Trash for good, after asking. */
 export async function purgeItems(ids) {
   const one = ids.length === 1 ? rowOf(ids[0])?.name || 'this item' : `${ids.length} items`;
-  if (!await confirmBox('Delete for good?', `${one} will be deleted from all your devices. This can't be undone.`, 'Delete', { danger: true })) return;
+  const alive = session.guard();
+  if (!await confirmBox('Delete for good?', `${one} will be deleted from all your devices. This can't be undone.`, 'Delete', { danger: true }) || !alive()) return;
   const r = await act('purge', { ids });
+  if (!alive()) return;
   if (r) { hooks.toast('Deleted'); if (ids.includes(state.sel)) hooks.select(null); }
   await hooks.refresh();
 }
 
-function moreMenu(anchor) {
-  const row = rowOf(state.sel), it = state.item;
+/**
+ * Copies a field of item `id` for its menu. The selected item's loaded values are used as they
+ * are; another row's are fetched (raypass.get / raypass.totp, as the row menu always did) and
+ * copied only if the session is still the one the menu was opened in and the item still
+ * exists, so a lock or a vault switch while the answer is on its way copies nothing.
+ */
+async function copyFor(id, key, alive) {
+  if (state.item?.id === id && (key !== 'code' || state.totp?.id === id)) { copyField(key); return; }
+  const labels = { user: 'Username', pass: 'Password', code: 'Code' };
+  try {
+    const v = key === 'code' ? (await rp('totp', { id })).code : (await rp('get', { id }))[key];
+    if (!alive() || !rowOf(id)) return;
+    copy(v, labels[key], { secret: key !== 'user', alive });
+  } catch (e) { if (alive()) fail(e); }
+}
+
+/**
+ * Runs one entry of itemMenu (lib.js) on item `id`. `alive` is the session guard taken when
+ * the menu opened: once the vault locked or switched, nothing runs. The row is looked up again
+ * here, so an item deleted or edited meanwhile is acted on as it is now (or not at all).
+ */
+export async function runItemAction(id, action, alive = session.guard()) {
+  if (!alive()) return;
+  const row = rowOf(id);
   if (!row) return;
-  const items = [];
-  if (row.trashed) {
-    items.push({ label: 'Restore', icon: 'refresh', onSelect: () => restoreItems([row.id]) });
-    items.push({ separator: true }, { label: 'Delete now', icon: 'trash', danger: true, onSelect: () => purgeItems([row.id]) });
-  } else {
-    if (it?.type === 'login') {
-      if (it.user) items.push({ label: 'Copy username', icon: 'user', onSelect: () => copyField('user') });
-      if (it.pass) items.push({ label: 'Copy password', icon: 'copy', onSelect: () => copyField('pass') });
-      if (state.totp?.code) items.push({ label: 'Copy code', icon: 'clock', onSelect: () => copyField('code') });
-      if (it.history?.length) items.push({ label: 'Password history', icon: 'refresh', onSelect: showHistory });
-      if (items.length) items.push({ separator: true });
+  switch (action) {
+    case 'copy-user': if (row.user) copy(row.user, 'Username', { secret: false, alive }); return;
+    case 'copy-pass': return copyFor(id, 'pass', alive);
+    case 'copy-code': return copyFor(id, 'code', alive);
+    case 'edit': {
+      if (row.trashed) return;
+      if (state.sel !== id || !state.item || state.item.id !== id) await hooks.select(id);
+      if (alive() && state.sel === id && state.item?.id === id) hooks.edit();
+      return;
     }
-    items.push({ label: 'Edit', icon: 'edit', disabled: !it, onSelect: () => hooks.edit() });
-    items.push({ label: row.fav ? 'Remove from Favourites' : 'Add to Favourites', icon: 'star', onSelect: setFav });
-    items.push({ separator: true }, { label: 'Move to Trash', icon: 'trash', danger: true, onSelect: () => trashItems([row.id]) });
+    case 'fav': return setFav(id);
+    case 'trash': return trashItems([id]);
+    case 'restore': return restoreItems([id]);
+    case 'purge': return purgeItems([id]);
   }
-  showMenu(items, { anchor, placement: 'bottom-end' });
+}
+
+/** The item menu (the same entries everywhere, see itemMenu) as kit menu items for item `id`. */
+export function menuItems(id, alive = session.guard()) {
+  return itemMenu(rowOf(id)).map((m) => (m.separator ? m : { ...m, onSelect: () => runItemAction(id, m.id, alive) }));
+}
+
+function moreMenu(anchor) {
+  if (!rowOf(state.sel)) return;
+  hooks.openMenu(state.sel, { anchor, placement: 'bottom-end' });
 }
 
 /** Wires the pane's clicks once. */

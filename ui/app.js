@@ -2,13 +2,18 @@
 // draws the sidebar and the item list, routes (#/view/item), and handles the keyboard and the
 // events stream. Item details, the editor and the tools live in their own modules; core.js holds
 // the state and is the only caller of actions. See core.js for the invariants about secrets.
+//
+// Selection is single-item. Every item menu (right-click, long press, the row's overflow
+// button, the detail pane's More button, the Menu key or Shift+F10) shows the same entries
+// (itemMenu in lib.js) for exactly one item, the row it was opened on, which keeps the focus
+// and a visible ring while the menu is open. Keyboard focus survives redraws (focusAfter).
 import { events, html, render, raw } from '/sol.js';
-import { toast, showMenu, contextMenu } from '/kit/kit.js';
-import { TYPES, typeOf, matchesQuery, inView, folderTree, rowSubtitle, stepIndex, isLocked, relativeTime } from '/lib.js';
+import { toast, showMenu, contextMenu, closePopover } from '/kit/kit.js';
+import { TYPES, typeOf, matchesQuery, inView, folderTree, rowSubtitle, stepIndex, isLocked, relativeTime, opensMenu, focusAfter } from '/lib.js';
 import { svg, icon } from '/icons.js';
-import { state, hooks, rp, act, fail, copy, wipe, lockNow, watchLock, stopTotp } from '/core.js';
+import { state, hooks, rp, act, fail, wipe, lockNow, watchLock, stopTotp, session } from '/core.js';
 import { showSetup, showUnlock } from '/gate.js';
-import { drawDetail, loadItem, wireDetail, tileHtml, copyField, trashItems, restoreItems, purgeItems } from '/detail.js';
+import { drawDetail, loadItem, wireDetail, tileHtml, copyField, trashItems, purgeItems, menuItems } from '/detail.js';
 import { openEditor, cancel as cancelEdit } from '/edit.js';
 import { drawTool, wireTools, refreshHealth } from '/tools.js';
 
@@ -56,8 +61,9 @@ function setHash(push) {
   if (push) history.pushState({ rp: 1 }, '', h); else history.replaceState({ rp: 1 }, '', h);
 }
 
-/** Shows a view (and optionally an item in it). */
+/** Shows a view (and optionally an item in it). Nothing while the vault is not open. */
 function go(view, sel = null, focus) {
+  if ($app.dataset.mode !== 'vault') return;
   if (state.edit) { cancelEdit().then((ok) => { if (ok) go(view, sel, focus); }); return; }
   const changed = viewKey(view) !== viewKey(state.view);
   state.view = view;
@@ -70,16 +76,23 @@ function go(view, sel = null, focus) {
   if (!phoneQ.matches && !isTool()) $('rows').focus({ preventScroll: true });
 }
 
-/** Selects an item (null clears); shows it in the detail pane. */
+/**
+ * Selects an item (null clears); shows it in the detail pane. Resolves when the item is loaded.
+ * Nothing while the vault is not open: an action that finishes after a lock (a save, a delete)
+ * must not select anything in the next session.
+ */
 function select(id, { reload = false, push = phoneQ.matches } = {}) {
-  if (state.edit) { cancelEdit().then((ok) => { if (ok) select(id, { reload, push }); }); return; }
+  if ($app.dataset.mode !== 'vault') return Promise.resolve();
+  if (state.edit) return cancelEdit().then((ok) => (ok ? select(id, { reload, push }) : undefined));
   const same = id === state.sel;
   state.sel = id;
   if (!same) { state.item = null; state.reveal.clear(); state.totp = null; stopTotp(); }
   setHash(push && !!id && !same);
   if (id) setScreen('detail'); else if (!isTool()) setScreen('list');
   drawList();
-  if (id && (!same || reload || !state.item)) loadItem(id); else drawDetail();
+  if (id && (!same || reload || !state.item)) return loadItem(id);
+  drawDetail();
+  return Promise.resolve();
 }
 
 function back() {
@@ -88,6 +101,7 @@ function back() {
   setScreen('side');
 }
 addEventListener('popstate', () => {
+  if ($app.dataset.mode !== 'vault') return; // locked: the next unlock starts from the view alone
   if (state.edit) { state.edit = null; }
   const r = parseHash();
   if (!r) { if (phoneQ.matches) setScreen('side'); return; }
@@ -120,8 +134,10 @@ async function refresh() {
   if ($app.dataset.mode !== 'vault') return;
   if (refreshing) { again = true; return refreshing; }
   refreshing = (async () => {
+    const alive = session.guard();
     try {
       const [rows, trash] = await Promise.all([rp('list', {}), rp('list', { trash: true })]);
+      if (!alive()) return; // locked or switched meanwhile: these rows belong to another session
       state.rows = (rows || []).filter((r) => !r.trashed).sort(byName);
       state.trash = (trash || []).sort((a, b) => (b.trashed || 0) - (a.trashed || 0));
       state.loaded = true;
@@ -130,7 +146,7 @@ async function refresh() {
       draw();
       if (row && state.item && !state.edit && (row.updated !== state.item.updated || !!row.trashed !== !!state.item.trashed)) loadItem(row.id, { quiet: true });
       refreshHealth();
-    } catch (e) { fail(e); }
+    } catch (e) { if (alive()) fail(e); }
   })();
   await refreshing;
   refreshing = null;
@@ -194,20 +210,88 @@ function drawList() {
   render($('list-actions'), v.kind === 'trash'
     ? (state.trash.length ? html`<button type="button" class="plain danger-text" data-list="empty">Empty</button>` : html``)
     : html`<button type="button" class="ghost icon-btn" data-list="new" aria-label="New item (N)" title="New item (N)"><sol-icon name="plus"></sol-icon></button>`);
-  if (!state.loaded) { render($('rows'), html``); return; }
+  // The list is redrawn from scratch, so a focused row would lose the focus: remember it and
+  // give it back to the same row, or to the one now in its place (filtered out, deleted).
+  const box = $('rows');
+  const before = [...box.querySelectorAll('.row')].map((n) => n.dataset.id);
+  const active = document.activeElement;
+  let hadFocus = box.contains(active) ? (active.closest('.row')?.dataset.id || '') : null;
+  if (menuFor && !rows.some((r) => r.id === menuFor.id) && !(menuFor.detail && menuFor.id === state.sel)) {
+    // The item a menu is open on left the list (deleted, filtered, synced away): close the
+    // menu, and give its focus to the row now in that item's place.
+    const gone = menuFor;
+    closePopover();
+    if (!gone.detail && hadFocus === null) hadFocus = gone.id;
+  }
+  if (!state.loaded) { render(box, html``); return; }
   if (!rows.length) {
-    render($('rows'), html`<div class="empty">${emptyState(v)}</div>`);
+    render(box, html`<div class="empty">${emptyState(v)}</div>`);
+    if (hadFocus !== null) box.focus({ preventScroll: true });
     return;
   }
-  const selIdx = rows.findIndex((r) => r.id === state.sel);
-  render($('rows'), html`<p class="list-count">${rows.length === 1 ? '1 item' : rows.length + ' items'}${state.query ? html` matching “${state.query}”` : ''}</p>${rows.map((r, i) => html`<div class="row" role="option" data-id="${r.id}" aria-selected="${r.id === state.sel}" tabindex="${i === (selIdx < 0 ? 0 : selIdx) ? 0 : -1}">
+  const ids = rows.map((r) => r.id);
+  const focusId = hadFocus !== null ? focusAfter(before, ids, hadFocus || state.sel)
+    : ids.includes(lastFocus) ? lastFocus : ids.includes(state.sel) ? state.sel : ids[0];
+  render(box, html`<p class="list-count">${rows.length === 1 ? '1 item' : rows.length + ' items'}${state.query ? html` matching “${state.query}”` : ''}</p>${rows.map((r) => html`<div class="row" role="option" data-id="${r.id}" aria-selected="${r.id === state.sel}" aria-haspopup="menu" tabindex="${r.id === focusId ? 0 : -1}">
     ${tileHtml(r, 'm')}
     <span class="row-text"><span class="row-title">${r.name || 'Untitled'}</span><span class="row-sub">${v.kind === 'trash' ? `Deleted ${relativeTime(r.trashed)}` : rowSubtitle(r)}</span></span>
     <span class="row-marks">${r.has_totp ? html`<span title="Has a one-time code">${svg('timer', 15)}</span>` : ''}${r.fav && v.kind !== 'fav' ? html`<span class="fav-mark" title="Favourite"><sol-icon name="star"></sol-icon></span>` : ''}</span>
+    <button type="button" class="ghost icon-btn row-more" data-row-more tabindex="-1" aria-label="More actions for ${r.name || 'Untitled'}" title="More actions"><sol-icon name="more"></sol-icon></button>
   </div>`)}`);
-  const sel = $('rows').querySelector('[aria-selected="true"]');
+  if (menuFor && !menuFor.detail) box.querySelector(`.row[data-id="${CSS.escape(menuFor.id)}"]`)?.setAttribute('data-menu', '');
+  const sel = box.querySelector('[aria-selected="true"]');
   if (sel) sel.scrollIntoView({ block: 'nearest' });
+  if (hadFocus !== null) {
+    const n = focusId && box.querySelector(`.row[data-id="${CSS.escape(focusId)}"]`);
+    if (n) lastFocus = focusId;
+    if (n) { n.focus({ preventScroll: true }); n.scrollIntoView({ block: 'nearest' }); } else box.focus({ preventScroll: true });
+  }
 }
+
+// ---------- the item menu (one item at a time) ----------
+
+let menuFor = null;   // {id, detail, node} while an item menu is open
+let lastFocus = null; // the row that last had the focus (the list's one tab stop)
+let kbdMenuAt = 0;    // when the keyboard last opened a menu (the browser may follow with contextmenu)
+const rowNode = (id) => $('rows').querySelector(`.row[data-id="${CSS.escape(id)}"]`);
+
+/** Makes `id`'s row the list's one tab stop (roving tabindex) and focuses it. */
+function focusRow(id) {
+  const n = id && rowNode(id);
+  if (!n) return false;
+  for (const r of $('rows').querySelectorAll('.row[tabindex="0"]')) if (r !== n) r.tabIndex = -1;
+  n.tabIndex = 0; lastFocus = id;
+  n.focus({ preventScroll: true });
+  return true;
+}
+
+/**
+ * Opens item `id`'s menu at `pos` ({x, y} or {anchor, placement}). The row is focused first, so
+ * the menu gives the focus back to it, and marked (data-menu) so it is clear which item the
+ * menu acts on, whatever is selected. Closing, a lock, or the row leaving the list ends it.
+ */
+function openMenu(id, pos, { detail = false } = {}) {
+  if ($app.dataset.mode !== 'vault' || state.edit) return;
+  const items = menuItems(id, session.guard());
+  if (!items.length) return;
+  if (!detail) focusRow(id);
+  showMenu(items, pos);
+  const node = document.querySelector('body > .menu');
+  menuFor = { id, detail, node };
+  if (!detail) rowNode(id)?.setAttribute('data-menu', '');
+  // kit menus have no close callback: watch for the node leaving the page.
+  const obs = new MutationObserver(() => {
+    if (node?.isConnected) return;
+    obs.disconnect();
+    if (menuFor?.node !== node) return;
+    menuFor = null;
+    for (const r of $('rows').querySelectorAll('.row[data-menu]')) r.removeAttribute('data-menu');
+    // The row it was opened on was redrawn meanwhile: put the focus back on its new node.
+    if (!detail && (document.activeElement === document.body || !document.activeElement)) focusRow(id);
+  });
+  obs.observe(document.body, { childList: true });
+}
+hooks.openMenu = (id, pos) => openMenu(id, pos, { detail: true });
 
 function emptyState(v) {
   if (state.query) return html`<sol-icon name="search"></sol-icon><h3>No results</h3><p>Nothing matches “${state.query}”${v.kind !== 'all' ? ` in ${viewTitle()}` : ''}.</p>${v.kind !== 'all' ? html`<button type="button" class="tinted" data-list="search-all">Search all items</button>` : ''}`;
@@ -243,12 +327,19 @@ function edit() {
 // ---------- lock / unlock ----------
 
 let gateShown = '';
+/**
+ * The vault locked (or was never open here): wipe everything (menus, details, selection,
+ * search, secrets; see core.js wipe) and show the unlock screen. The address keeps the view but
+ * not the item, so unlocking again starts with nothing selected.
+ */
 function showLocked() {
   if (gateShown === 'unlock') return;
   gateShown = 'unlock';
   wipe();
+  menuFor = null;
   if (state.status) state.status.locked = true;
   setMode('locked');
+  setHash(false);
   showUnlock(onUnlocked);
 }
 
@@ -259,17 +350,23 @@ async function onUnlocked() {
   if (entering || $app.dataset.mode === 'vault') return;
   entering = true;
   gateShown = '';
+  // A new unlocked session: anything still on its way from an earlier one is dropped. If the
+  // vault locks again while this awaits (hooks.lockState bumps the session), stay locked.
+  session.bump();
+  const alive = session.guard();
   try { state.status = await rp('status'); } catch (e) { fail(e); } finally { entering = false; }
+  if (!alive()) { showLocked(); return; }
   if ($app.dataset.mode === 'vault') return;
   $('gate').replaceChildren();
   setMode('vault');
   const r = parseHash();
-  if (r) { state.view = r.view; state.sel = r.sel; }
+  if (r) { state.view = r.view; state.sel = r.sel; } // after a lock the address holds no item
   setScreen(phoneQ.matches ? (r ? (isTool() ? 'tool' : r.sel ? 'detail' : 'list') : 'side') : isTool() ? 'tool' : 'list');
   draw();
   if (isTool()) drawTool();
   listen();
   await refresh();
+  if (!alive()) return;
   if (state.sel) loadItem(state.sel);
   if (!phoneQ.matches && !isTool()) $('q').focus();
 }
@@ -279,6 +376,7 @@ async function onUnlocked() {
 hooks.draw = draw;
 hooks.locked = showLocked;
 hooks.select = (id, o) => select(id, { ...o, push: false });
+hooks.focusRow = (id) => { if (!phoneQ.matches) focusRow(id); };
 hooks.refresh = refresh;
 hooks.back = back;
 hooks.edit = edit;
@@ -290,7 +388,7 @@ hooks.toast = (m, kind) => toast(m, kind ? { kind } : undefined);
 // client (the extension, sol do) while this page shows the unlock screen opens the vault.
 hooks.lockState = (s) => {
   const mode = $app.dataset.mode;
-  if (s.locked) { if (mode === 'vault') showLocked(); }
+  if (s.locked) { if (mode === 'vault') showLocked(); else if (entering) session.bump(); }
   else if (mode === 'locked' && gateShown === 'unlock') onUnlocked();
 };
 hooks.defaultFolder = () => (state.view.kind === 'folder' ? state.view.name : '');
@@ -321,29 +419,30 @@ $('listpane').addEventListener('click', async (e) => {
     }
     return;
   }
+  const more = e.target.closest('[data-row-more]');
+  if (more) {
+    const id = more.closest('.row')?.dataset.id;
+    if (id) openMenu(id, { anchor: more, placement: 'bottom-end' });
+    return;
+  }
   const row = e.target.closest('.row');
   if (row) select(row.dataset.id);
 });
+$('rows').addEventListener('focusin', (e) => {
+  const row = e.target.closest?.('.row');
+  if (row && row.tabIndex !== 0) focusRow(row.dataset.id); else if (row) lastFocus = row.dataset.id;
+});
 
+// Right-click and long press (kit's contextMenu does the touch timing). The menu is ours, so
+// build() opens it and returns nothing for kit to show. A contextmenu event right after the
+// keyboard opened the menu is the browser's echo of the same key, not a second request.
 contextMenu($('rows'), (ev) => {
   const row = ev.target.closest?.('.row');
   if (!row) return [];
-  const r = state.rows.find((x) => x.id === row.dataset.id) || state.trash.find((x) => x.id === row.dataset.id);
-  if (!r) return [];
-  if (r.trashed) return [{ label: 'Restore', icon: 'refresh', onSelect: () => restoreItems([r.id]) }, { separator: true }, { label: 'Delete now', icon: 'trash', danger: true, onSelect: () => purgeItems([r.id]) }];
-  const copyOf = async (k, label) => {
-    try { const it = await rp('get', { id: r.id }); copy(it[k], label); } catch (x) { fail(x); }
-  };
-  const items = [];
-  if (r.type === 'login') {
-    if (r.user) items.push({ label: 'Copy username', icon: 'user', onSelect: () => copy(r.user, 'Username', { secret: false }) });
-    items.push({ label: 'Copy password', icon: 'copy', onSelect: () => copyOf('pass', 'Password') });
-    if (r.has_totp) items.push({ label: 'Copy code', icon: 'clock', onSelect: async () => { try { const t = await rp('totp', { id: r.id }); copy(t.code, 'Code'); } catch (x) { fail(x); } } });
-    items.push({ separator: true });
-  }
-  items.push({ label: r.fav ? 'Remove from Favourites' : 'Add to Favourites', icon: 'star', onSelect: async () => { await act('update', { id: r.id, fav: !r.fav }); refresh(); } });
-  items.push({ separator: true }, { label: 'Move to Trash', icon: 'trash', danger: true, onSelect: () => trashItems([r.id]) });
-  return items;
+  if (performance.now() - kbdMenuAt < 600 && menuFor?.id === row.dataset.id) return [];
+  if (ev.type === 'contextmenu' && !ev.clientX && !ev.clientY) openMenu(row.dataset.id, { anchor: row, placement: 'bottom-end' });
+  else openMenu(row.dataset.id, { x: ev.clientX, y: ev.clientY });
+  return [];
 });
 
 let searchT = 0;
@@ -377,6 +476,19 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (typing || state.edit) return;
+  if (opensMenu(e)) {
+    // The keyboard way into the item menu: on a focused row, that row's; in the detail pane,
+    // the selected item's (the same menu as its More button).
+    const row = t.closest?.('.row');
+    const id = row?.dataset.id || ($('detail').contains(t) || t === document.body ? state.sel : null);
+    if (!id) return;
+    e.preventDefault();
+    kbdMenuAt = performance.now();
+    const more = !row && $('detail').querySelector('[data-act="more"]');
+    if (row) openMenu(id, { anchor: row, placement: 'bottom-end' });
+    else if (more) openMenu(id, { anchor: more, placement: 'bottom-end' }, { detail: true });
+    return;
+  }
   if (mod && (e.key === 'c' || e.key === 'C') && state.item && !getSelection()?.toString()) {
     const k = e.altKey ? 'code' : e.shiftKey ? 'user' : 'pass';
     if (copyField(k)) e.preventDefault();
@@ -395,9 +507,12 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Enter' && t.classList?.contains('row')) { e.preventDefault(); select(t.dataset.id, { reload: false }); return; }
   if (e.key === 'Escape' && phoneQ.matches && $app.dataset.screen === 'detail') { back(); }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && t.classList?.contains('row') && state.sel) {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && t.classList?.contains('row')) {
+    // The focused row, which is the one the person sees ringed (it is also the selected one
+    // after arrow keys, but not after a menu or Tab put the focus elsewhere).
     e.preventDefault();
-    if (state.view.kind === 'trash') purgeItems([state.sel]); else trashItems([state.sel]);
+    const id = t.dataset.id;
+    if (state.view.kind === 'trash') purgeItems([id]); else trashItems([id]);
   }
 });
 

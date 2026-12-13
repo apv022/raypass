@@ -6,10 +6,13 @@
 //    including the `locked` error from any call;
 //  - localStorage only ever holds UI preferences (generator options, sidebar), never items,
 //    names or secrets;
-//  - data reaches the DOM through html`` (escaped) or textContent only.
+//  - data reaches the DOM through html`` (escaped) or textContent only;
+//  - work that awaits takes session.guard() first and drops its result once the guard turns
+//    false (a lock, a wipe or a new unlocked session happened meanwhile), so a late answer can
+//    never draw, reveal or copy data of a vault that is no longer open.
 import { call, html, render } from '/sol.js';
-import { toast } from '/kit/kit.js';
-import { isLocked, clipDecision } from '/lib.js';
+import { toast, closePopover } from '/kit/kit.js';
+import { isLocked, clipDecision, makeSession } from '/lib.js';
 import { watchLockState } from '/lockwatch.js';
 
 /** The UI state. `rows`/`trash` are list rows (no secrets); `item` is a revealed item. */
@@ -19,7 +22,7 @@ export const state = {
   trash: [],             // raypass.list {trash: true}
   view: { kind: 'all' }, // all | fav | type | folder | trash | generator | health | settings
   query: '',
-  sel: null,             // selected item id
+  sel: null,             // selected item id (single selection: at most one item)
   item: null,            // the selected item, from raypass.get (secrets)
   reveal: new Set(),     // revealed field keys of the selected item
   edit: null,            // {id|null, type, draft} while editing or adding
@@ -28,6 +31,9 @@ export const state = {
   health: null,          // raypass.health output
   loaded: false,
 };
+
+/** The unlocked vault session: wipe() ends it; see makeSession in lib.js. */
+export const session = makeSession();
 
 /**
  * Callbacks the app module sets: draw() repaints the vault, locked() shows the unlock screen,
@@ -74,8 +80,18 @@ export async function act(name, args) {
 
 // ---------- lock and wipe ----------
 
-/** Drops every secret the UI holds: revealed item, drafts, codes, generated passwords, dialogs. */
+/**
+ * Drops every secret the UI holds: revealed item, drafts, codes, generated passwords, dialogs,
+ * open menus and popovers, the selection and the search. It also ends the session, so answers
+ * still on their way are dropped when they arrive. The clipboard timer is left running: a
+ * copied secret is still cleared on time after a lock.
+ */
 export function wipe() {
+  session.bump();
+  closePopover(); // an item menu holds the row it was opened on: close it before the DOM goes
+  state.sel = null; state.query = '';
+  const q = document.getElementById('q');
+  if (q) q.value = '';
   state.item = null; state.edit = null; state.totp = null; state.gen = null; state.health = null;
   state.reveal.clear();
   state.rows = []; state.trash = []; state.loaded = false;
@@ -131,10 +147,12 @@ async function writeClip(text) {
 
 /**
  * Copies `value`. Secrets are cleared from the clipboard after s.clip_clear seconds, but only if
- * the clipboard still holds what we put there (lib.js clipDecision).
+ * the clipboard still holds what we put there (lib.js clipDecision). `alive` (a session guard)
+ * stops a copy whose value was fetched before a lock.
  */
-export async function copy(value, label, { secret = true } = {}) {
+export async function copy(value, label, { secret = true, alive = null } = {}) {
   if (value === undefined || value === null || value === '') return;
+  if (alive && !alive()) return; // fetched in a vault session that has ended
   try { await writeClip(String(value)); } catch (e) { toast('Could not copy: ' + (e?.message || e), { kind: 'error' }); return; }
   const secs = state.status?.clip_clear ?? 30;
   if (clip) clearTimeout(clip.timer);

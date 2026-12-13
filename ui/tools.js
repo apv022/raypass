@@ -4,7 +4,7 @@
 import { html, render, raw } from '/sol.js';
 import { healthLabel, durationLabel, isEncryptedExport, isBinaryImport, bytesToBase64, importSummary, exportName, typeOf, scoreOf } from '/lib.js';
 import { svg } from '/icons.js';
-import { state, hooks, rp, act, fail, copy, confirmBox, askPassword, prefs, lockNow } from '/core.js';
+import { state, hooks, rp, act, fail, copy, confirmBox, askPassword, prefs, lockNow, session } from '/core.js';
 import { meterHtml, meter, pwField, wireReveal } from '/gate.js';
 import { runsHtml, tileHtml } from '/detail.js';
 import { genOptions } from '/edit.js';
@@ -105,8 +105,14 @@ function wireGenerator(root) {
 // ---------- health ----------
 
 async function loadHealth() {
-  try { state.health = await rp('health', {}); } catch (e) { fail(e); }
-  if (state.view.kind === 'health') drawHealth();
+  const alive = session.guard();
+  let h = null;
+  try { h = await rp('health', {}); } catch (e) { if (alive()) fail(e); }
+  // Locked or switched meanwhile: the report belongs to another session (and drawing it again
+  // would ask again, forever, while locked).
+  if (!alive()) return;
+  state.health = h;
+  if (h && state.view.kind === 'health') drawHealth();
 }
 
 function drawHealth() {

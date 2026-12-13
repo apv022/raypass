@@ -7,5 +7,8 @@
 <ul id="results"></ul>
 <script type="module">
 import { run } from '/kit/testing.js';
-run(async () => { await import('./lib.test.js'); await import('./icons.test.js'); await import('./lockwatch.test.js'); });
+run(async () => {
+  await import('./lib.test.js'); await import('./icons.test.js'); await import('./lockwatch.test.js');
+  await import('./menu.test.js'); await import('./app.test.js');
+});
 </script>

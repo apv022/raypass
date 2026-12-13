@@ -117,7 +117,22 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
 @media (hover: hover) { .row:hover { background: var(--surface-2); } }
 .row[aria-selected="true"] { background: var(--tint); color: var(--on-tint); }
 .row[aria-selected="true"] .row-sub, .row[aria-selected="true"] .row-marks, .row[aria-selected="true"] .fav-mark { color: inherit; opacity: .8; }
-.row:focus-visible { box-shadow: 0 0 0 2px var(--focus-ring); }
+/* Focus and selection never look alike: selected is the tint fill, focused is a ring (inside the
+   row, so it is not clipped by the list), and a selected row that also has the focus gets a
+   light inner ring plus the outer one. The row an item menu is open on keeps a ring too, so it
+   is clear which item the menu acts on, whatever is selected. */
+.row { -webkit-touch-callout: none; }
+.row:focus-visible, .row[data-menu] { box-shadow: inset 0 0 0 2px var(--focus-ring); }
+.row[aria-selected="true"]:focus-visible, .row[aria-selected="true"][data-menu] { box-shadow: inset 0 0 0 2px var(--on-tint), 0 0 0 2px var(--focus-ring); }
+.row[data-menu]:not([aria-selected="true"]) { background: var(--surface-2); }
+.row-more { flex: none; opacity: 0; }
+.row:hover .row-more, .row:focus-visible .row-more, .row[data-menu] .row-more, .row[aria-selected="true"] .row-more { opacity: 1; }
+.row[aria-selected="true"] .row-more { color: inherit; }
+@media (hover: none) { .row-more { opacity: 1; } }
+@media (forced-colors: active) {
+  .row:focus-visible, .row[data-menu] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .row[aria-selected="true"] { outline: 1px solid Highlight; outline-offset: -1px; }
+}
 .row-text { flex: 1; min-width: 0; display: grid; }
 .row-title { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-sub { color: var(--label-2); font-size: var(--fs-subhead); line-height: var(--lh-subhead); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -367,6 +382,8 @@ kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; 
   .rows .row[aria-selected="true"] { background: var(--surface); color: var(--label); }
   .rows .row[aria-selected="true"] .row-sub { color: var(--label-2); opacity: 1; }
   .rows .row:active { background: var(--surface-press); }
+  .rows .row-more { opacity: 1; color: var(--label-2); }
+  .rows .row[data-menu] { background: var(--surface-2); }
   .d-scroll, .t-scroll { padding: var(--space-2) var(--space-4) calc(var(--space-7) + var(--safe-bottom)); }
   .d-hero { flex-direction: column; text-align: center; gap: var(--space-2); }
   .d-sub { justify-content: center; }

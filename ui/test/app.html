@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raypass UI fixture</title>
+<!-- The UI's modules import each other at the app's paths (/core.js …); the test server serves
+     them under /ui/. -->
+<script type="importmap">
+{ "imports": {
+  "/lib.js": "/ui/lib.js", "/core.js": "/ui/core.js", "/detail.js": "/ui/detail.js", "/edit.js": "/ui/edit.js",
+  "/tools.js": "/ui/tools.js", "/gate.js": "/ui/gate.js", "/icons.js": "/ui/icons.js", "/lockwatch.js": "/ui/lockwatch.js",
+  "/app.js": "/ui/app.js"
+} }
+</script>
+<link rel="stylesheet" href="/kit/tokens.css">
+<link rel="stylesheet" href="/kit/kit.css">
+<link rel="stylesheet" href="/ui/app.css">
+</head>
+<body>
+<script type="module">
+// The real page (ui/index.html) without its script, then the fake app, then the real app.js.
+// app.test.js drives this page in an iframe; window.fake is the fake's controls.
+import { install } from './fakesol.js';
+const src = await (await fetch('/ui/index.html')).text();
+const doc = new DOMParser().parseFromString(src, 'text/html');
+for (const s of doc.querySelectorAll('script')) s.remove();
+document.body.prepend(...[...doc.body.childNodes].map((n) => document.adoptNode(n)));
+window.fake = install(window);
+await import('/app.js');
+window.appReady = true;
+</script>
+</body>
+</html>

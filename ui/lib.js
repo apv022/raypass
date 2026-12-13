@@ -432,3 +432,79 @@ export function stepIndex(i, n, key) {
   if (key === 'End') return n - 1;
   return i;
 }
+
+/** Whether a keydown opens the focused item's menu: the Menu key or Shift+F10, unmodified otherwise. */
+export function opensMenu(e) {
+  if (!e || e.ctrlKey || e.metaKey || e.altKey) return false;
+  if (e.key === 'ContextMenu') return !e.shiftKey;
+  return e.key === 'F10' && !!e.shiftKey;
+}
+
+/**
+ * Which row keeps the keyboard focus after the list is redrawn: `id` itself if it is still
+ * listed, else its nearest old neighbour still listed (the next one, or the previous one at the
+ * end), else the row at its old position, else null (the list is empty). `before` and `after` are the row ids in list order.
+ * Used after filtering, deleting or a sync took the focused row away.
+ */
+export function focusAfter(before, after, id) {
+  if (!after.length) return null;
+  if (id && after.includes(id)) return id;
+  const i = id ? before.indexOf(id) : -1;
+  if (i < 0) return after[0];
+  const kept = new Set(after);
+  for (let j = i + 1; j < before.length; j++) if (kept.has(before[j])) return before[j];
+  for (let j = i - 1; j >= 0; j--) if (kept.has(before[j])) return before[j];
+  return after[Math.min(i, after.length - 1)];
+}
+
+// ---------- the item menu ----------
+
+/**
+ * The actions of one item's menu, from its list row (never from secrets): the same list for
+ * right-click, long press, the row's overflow button, the detail pane's More button and the
+ * keyboard (Menu key, Shift+F10), so every way in offers the same things. Selection stays
+ * single-item: a menu always acts on exactly one item. Entries are {id, label, icon, danger?}
+ * or {separator: true}; ids are what runItemAction (detail.js) understands. Copying a secret
+ * goes through the normal clipboard rules; nothing here reveals or copies by itself.
+ */
+export function itemMenu(row) {
+  if (!row) return [];
+  if (row.trashed) {
+    return [
+      { id: 'restore', label: 'Restore', icon: 'refresh' },
+      { separator: true },
+      { id: 'purge', label: 'Delete now', icon: 'trash', danger: true },
+    ];
+  }
+  const out = [];
+  if (row.type === 'login') {
+    if (row.user) out.push({ id: 'copy-user', label: 'Copy username', icon: 'user' });
+    out.push({ id: 'copy-pass', label: 'Copy password', icon: 'copy' });
+    if (row.has_totp) out.push({ id: 'copy-code', label: 'Copy code', icon: 'clock' });
+    out.push({ separator: true });
+  }
+  out.push({ id: 'edit', label: 'Edit', icon: 'edit' });
+  out.push({ id: 'fav', label: row.fav ? 'Remove from Favourites' : 'Add to Favourites', icon: 'star' });
+  out.push({ separator: true }, { id: 'trash', label: 'Move to Trash', icon: 'trash', danger: true });
+  return out;
+}
+
+// ---------- vault sessions ----------
+
+/**
+ * A counter of unlocked vault sessions. Every lock, wipe or entry into the vault bumps it; a
+ * piece of work that awaits something (an action call, a confirm box) takes guard() first and
+ * drops its result when guard() turns false, so an answer that arrives after a lock or a vault
+ * switch can never draw, reveal or copy data from the vault that was open when it started.
+ */
+export function makeSession() {
+  let epoch = 0;
+  return {
+    /** Ends the current session; returns the new epoch. */
+    bump() { return ++epoch; },
+    /** The current epoch (for tests and diagnostics). */
+    get epoch() { return epoch; },
+    /** A function that stays true until the next bump. */
+    guard() { const at = epoch; return () => at === epoch; },
+  };
+}

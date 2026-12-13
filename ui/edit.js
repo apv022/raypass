@@ -220,14 +220,16 @@ async function save(f) {
       state.edit = null;
       hooks.toast('Added');
       await hooks.refresh();
-      hooks.select(r.id);
+      await hooks.select(r.id);
+      hooks.focusRow?.(r.id); // back to the list, on the new item's row
     } else {
       const id = state.edit.id;
       const patch = diffItem(state.item, d, fields);
       state.edit = null;
       if (Object.keys(patch).length) { await rp('update', { id, ...patch }); hooks.toast('Saved'); }
       await hooks.refresh();
-      hooks.select(id, { reload: true });
+      await hooks.select(id, { reload: true });
+      hooks.focusRow?.(id); // back to the edited item's row
     }
   } catch (x) {
     fail(x);
@@ -240,8 +242,8 @@ export async function cancel() {
   const f = $('editor');
   if (!f || !state.edit) return true;
   if (JSON.stringify(collect(f)) !== state.edit.snap && !await confirmBox('Discard changes?', 'Your changes to this item will be lost.', 'Discard', { danger: true })) return false;
-  const wasNew = !state.edit.id;
+  const wasNew = !state.edit.id, id = state.edit.id;
   state.edit = null;
-  if (wasNew) hooks.back(); else hooks.draw();
+  if (wasNew) hooks.back(); else { hooks.draw(); hooks.focusRow?.(id); }
   return true;
 }
