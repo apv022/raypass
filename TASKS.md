@@ -16,6 +16,28 @@ Results on 2026-12-13: make check pass; make extension pass; make browser-test i
 Chromium 158.0.8127.0 (RAYPASS_BROWSER set): PASS 38 extension/test, PASS 43 ui/test, and ui/test
 passed again on two more runs.
 
+## Beta 8 pass 1 (2026-12-13): lock, stale answers, Raygent round-trip
+
+Bug found and fixed: a vault action (get, list, export, ...) took the unlocked state, released
+the lock, then built its answer; a lock in between still returned the decrypted answer (200).
+Root fix in actions.go `vh`: the answer is dropped with 403 "locked" unless the same unlocked
+session (lockEpoch, bumped only by a real lock) is still current. Regression test:
+TestStaleAnswerDroppedAfterLock (raypass_test.go; get/list/export, lock only and lock+unlock,
+then unlock and get works). The test fails without the fix (checked) and passes with it.
+
+Raygent round-trip, proved on a real disposable Sol node (Sol at 1cd6c58 built to a scratch dir,
+own HOME, ports and files dir, nothing near port 7777), synthetic vault, value sk-synthetic-test:
+raypass.add the way SaveKeyInRaypass does, list {query}+get the way RaypassKey does returns the
+same .pass; locked: list fails with "sol: forbidden: locked" and returns nothing (Raygent's
+raypassHint matches "locked"); get fails too; after unlock it works again. No shape difference:
+list rows carry id and name, get carries pass. Re-run:
+`SOL_BIN=/path/to/sol make raygent-roundtrip` (or `scripts/raygent-roundtrip.sh /path/to/sol`).
+Build sol: `cd ~/Sol && go build -o /path/to/sol ./cmd/sol`.
+
+Untested: the same through Raygent's own code (only its exact calls were replayed), the Android
+phone path (UseSol link), and a lock racing a write action (add/update return locked even if
+the write landed; the client should re-list).
+
 Left:
 - Try long press on a real phone screen once (the tests only fake the touch events).
 - Decide whether ui/test should stay in the binary: `//go:embed ui` also serves it (true before

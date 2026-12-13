@@ -876,3 +876,40 @@ func TestPurgeDryRunEmptyTrash(t *testing.T) {
 		t.Fatalf("%d %s", r.code, r.body)
 	}
 }
+
+// An action that started before a lock must not answer after it, even if the vault is
+// unlocked again meanwhile; afterwards everything works.
+func TestStaleAnswerDroppedAfterLock(t *testing.T) {
+	e := newEnv(t)
+	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
+	id, _ := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "synthetic", "pass": "sk-synthetic-test"}).obj(t)["id"].(string)
+	if id == "" {
+		t.Fatal("no id")
+	}
+	for _, relock := range []bool{false, true} { // lock only; lock then unlock again
+		for _, act := range []struct {
+			name string
+			args any
+		}{{"raypass.get", map[string]any{"id": id}}, {"raypass.list", nil}, {"raypass.export", map[string]any{"format": "json"}}} {
+			e.a1.afterState = func() {
+				e.a1.afterState = nil
+				e.a1.lock()
+				if relock {
+					call(t, e.a1, "raypass.unlock", map[string]any{"password": pw})
+				}
+			}
+			r := raw(e.a1, act.name, act.args, opts{})
+			e.a1.afterState = nil
+			if r.code != 403 || bytes.Contains(r.body, []byte("sk-synthetic-test")) || bytes.Contains(r.body, []byte("synthetic")) {
+				t.Fatalf("%s relock=%v: stale answer: %d %s", act.name, relock, r.code, r.body)
+			}
+			if msg := expectErr(t, r, 403, "forbidden"); msg != "locked" {
+				t.Fatal(msg)
+			}
+			call(t, e.a1, "raypass.unlock", map[string]any{"password": pw})
+			if got := call(t, e.a1, "raypass.get", map[string]any{"id": id}).obj(t)["pass"]; got != "sk-synthetic-test" {
+				t.Fatalf("after unlock: %v", got)
+			}
+		}
+	}
+}

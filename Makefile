@@ -3,7 +3,7 @@
 GO ?= go
 EXE := $(shell $(GO) env GOEXE)
 
-.PHONY: check build dev browser-test extension package wordlist clean
+.PHONY: raygent-roundtrip check build dev browser-test extension package wordlist clean
 
 # gofmt + go vet (Linux, Windows, macOS) + tests with -race. Must pass before a change is done.
 check:
@@ -12,6 +12,10 @@ check:
 	GOOS=windows $(GO) vet ./...
 	GOOS=darwin $(GO) vet ./...
 	$(GO) test -race ./...
+
+# Raygent's key round-trip on a throwaway real Sol node: make raygent-roundtrip SOL_BIN=/path/to/sol
+raygent-roundtrip:
+	scripts/raygent-roundtrip.sh
 
 # bin/raypass (the Sol app) and bin/raypass-native (the browser extension's native host).
 build:

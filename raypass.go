@@ -92,15 +92,16 @@ type App struct {
 	ents   []vault.Entry // every vault entry, ciphertext, in pos order
 
 	// unlocked state; vk == nil means locked
-	vk       []byte
-	kid      string
-	st       *vault.State
-	applied  int // ents[:applied] are folded into st
-	bad      int // entries of our vault that did not decrypt
-	settings vault.Settings
-	lockGen  uint64
-	stopLock func() bool
-	lockAt   time.Time // when auto-lock fires; zero when locked or auto_lock is 0
+	vk        []byte
+	kid       string
+	st        *vault.State
+	applied   int // ents[:applied] are folded into st
+	bad       int // entries of our vault that did not decrypt
+	settings  vault.Settings
+	lockGen   uint64
+	lockEpoch uint64 // counts real locks only (lockGen also moves when the timer is re-armed)
+	stopLock  func() bool
+	lockAt    time.Time // when auto-lock fires; zero when locked or auto_lock is 0
 
 	unlockMu sync.Mutex // one password check at a time, so the backoff cannot be raced
 	failures int
@@ -114,6 +115,10 @@ type App struct {
 	subMu    sync.Mutex
 	lockSubs map[chan struct{}]struct{}
 	runDone  <-chan struct{} // closed when Start's context ends; ends open streams
+
+	// afterState, when set by a test, runs right after a vault action took the unlocked state
+	// and before it works on it: the window a lock can fall into.
+	afterState func()
 
 	noFollow bool
 	started  bool
@@ -363,12 +368,28 @@ func errLocked() error { return sol.Errorf("forbidden", "locked") }
 
 // state returns the decrypted state, or the locked error.
 func (a *App) state() (*vault.State, error) {
+	st, _, err := a.stateGen()
+	return st, err
+}
+
+// stateGen is state plus the lock generation the answer belongs to; stillUnlocked(gen) says
+// whether that unlocked session is still the current one.
+func (a *App) stateGen() (*vault.State, uint64, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.vk == nil {
-		return nil, errLocked()
+		return nil, 0, errLocked()
 	}
-	return a.st, nil
+	return a.st, a.lockEpoch, nil
+}
+
+// stillUnlocked reports whether the vault is unlocked and no lock happened since gen was read.
+// An action that started before a lock must not return its answer after it: the answer is
+// built from the state captured at the start, outside a.mu.
+func (a *App) stillUnlocked(gen uint64) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.vk != nil && a.lockEpoch == gen
 }
 
 // open installs vk as the unlocked key of vault kid and folds everything. Takes ownership of vk.
@@ -402,6 +423,7 @@ func (a *App) lockLocked() {
 		a.stopLock = nil
 	}
 	a.lockGen++
+	a.lockEpoch++
 	a.lockAt = time.Time{}
 	a.notifyLock()
 	if a.vk == nil {

@@ -66,11 +66,20 @@ func (a *App) registerActions(act *sol.Actions) {
 	// vh is for actions that need the unlocked vault (always activity).
 	vh := func(name string, f func(ctx context.Context, c sol.Call, st *vault.State) (any, error)) {
 		handle(name, true, func(ctx context.Context, c sol.Call) (any, error) {
-			st, err := a.state()
+			st, gen, err := a.stateGen()
 			if err != nil {
 				return nil, err
 			}
-			return f(ctx, c, st)
+			if a.afterState != nil {
+				a.afterState()
+			}
+			out, err := f(ctx, c, st)
+			// Locked (or locked and unlocked again) while f ran: drop the answer, whatever it
+			// was, so no decrypted content leaves after a lock.
+			if !a.stillUnlocked(gen) {
+				return nil, errLocked()
+			}
+			return out, err
 		})
 	}
 	handle("raypass.status", false, a.actStatus)
