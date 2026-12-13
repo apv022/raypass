@@ -36,3 +36,7 @@ make dev           # the UI against an in-memory Sol at http://127.0.0.1:8791/
 make extension     # build/raypass-extension-{chrome,firefox}.zip
 android/build.sh   # build/raypass.apk (needs the Android toolchain, see android/README.md)
 ```
+
+## Branches
+
+Default branch only (APV, 2026-12-12): no feature branches, worktrees or PRs. Pull, small green commit, push; revert on the default branch if needed. Task briefs go in `briefs/<task>.md` and are deleted when done.
