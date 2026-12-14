@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# End-to-end test of Raypass on a real Sol daemon (not memsol): two devices of one person on
-# loopback (clearnet transport only, no Tor), Raypass installed on both, every action driven
+# End-to-end test of SolCrypt on a real Sol daemon (not memsol): two devices of one person on
+# loopback (direct transport only, no Tor), SolCrypt installed on both, every action driven
 # through `sol do`, the native messaging host driven with real frames, the feeds checked for
 # plaintext, and an edit on one device seen on the other.
 #
@@ -10,12 +10,13 @@
 # directory (HOME included) that is removed at the end; KEEP=1 keeps it. Exits non-zero on the
 # first failed check. Prints no secrets other than the throwaway test values it made up.
 set -euo pipefail
+unset SOL_API SOL_APP_TOKEN SOL_TOKEN
 
 SOL_BIN=${1:-${SOL_BIN:-}}
 [ -n "$SOL_BIN" ] && [ -x "$SOL_BIN" ] || { echo "usage: SOL_BIN=/path/to/sol $0" >&2; exit 2; }
 SOL_BIN=$(cd "$(dirname "$SOL_BIN")" && pwd)/$(basename "$SOL_BIN")
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-T=$(mktemp -d "${TMPDIR:-/tmp}/raypass-e2e.XXXXXX")
+T=$(mktemp -d "${TMPDIR:-/tmp}/solcrypt-e2e.XXXXXX")
 PA=$((20000 + RANDOM % 5000)); PB=$((PA + 1))
 export SOL_NO_BROWSER=1 SOL_NOTIFY=off
 
@@ -47,14 +48,14 @@ waitfor() { # waitfor SECONDS CMD...: until CMD succeeds (state is pushed; this 
 id_of() { sed -n 's/.*"id":"\([0-9a-f]*\)".*/\1/p' <<<"$out" | head -1; }
 
 echo "== build"
-(cd "$ROOT" && make -s package >/dev/null && go build -o "$T/raypass-native" ./cmd/raypass-native)
+(cd "$ROOT" && make -s package >/dev/null && go build -o "$T/solcrypt-native" ./cmd/solcrypt-native)
 
 echo "== two devices of one person (A on :$PA, B on :$PB)"
 for d in A B; do mkdir -p "$T/home$d"; done
-use A; sol init --name Alice --device devA --transport clearnet --listen 127.0.0.1:0 --ui 127.0.0.1:$PA --files "$T/driveA" >/dev/null
+use A; sol init --name Alice --device devA --transport direct --listen 127.0.0.1:0 --ui 127.0.0.1:$PA --files "$T/driveA" >/dev/null
 sol run >"$T/A.log" 2>&1 &
 waitfor 20 sol status || die "daemon A did not start"
-use B; sol init --join --device devB --transport clearnet --listen 127.0.0.1:0 --ui 127.0.0.1:$PB --files "$T/driveB" >/dev/null
+use B; sol init --join --device devB --transport direct --listen 127.0.0.1:0 --ui 127.0.0.1:$PB --files "$T/driveB" >/dev/null
 sol run >"$T/B.log" 2>&1 &
 waitfor 20 sol status || die "daemon B did not start"
 use A; link=$(sol invite --join)
@@ -63,67 +64,67 @@ ok "B joined A"
 
 for d in A B; do
 	use $d
-	want 0 sol app install "$ROOT/build/raypass-app"
-	waitfor 20 sh -c "'$SOL_BIN' apps | grep -q '^raypass .*true'" || die "raypass not running on $d"
+	want 0 sol app install "$ROOT/build/solcrypt-app"
+	waitfor 20 sh -c "'$SOL_BIN' apps | grep -q '^solcrypt .*true'" || die "solcrypt not running on $d"
 done
-ok "raypass installed and running on both"
+ok "solcrypt installed and running on both"
 
 echo "== actions through sol do (device A)"
 use A
 PW='e2e master password 1'
-want 0 sol do raypass.status --json; has '"initialized":false'
-want 0 sol do raypass.setup --args - --json <<<"{\"password\":\"$PW\"}"
-want 1 sol do raypass.setup --args - --json <<<'{"password":"another one 1"}'; has conflict
-want 0 sol do raypass.add --args '{"type":"login","name":"GitHub","user":"alice","pass":"E2E-pass-1","urls":["https://github.com"],"totp":"JBSWY3DPEHPK3PXP"}' --json
+want 0 sol do solcrypt.status --json; has '"initialized":false'
+want 0 sol do solcrypt.setup --args - --json <<<"{\"password\":\"$PW\"}"
+want 1 sol do solcrypt.setup --args - --json <<<'{"password":"another one 1"}'; has conflict
+want 0 sol do solcrypt.add --args '{"type":"login","name":"GitHub","user":"alice","pass":"E2E-pass-1","urls":["https://github.com"],"totp":"JBSWY3DPEHPK3PXP"}' --json
 GH=$(id_of)
-want 0 sol do raypass.add --type note --name Wifi --notes 'E2E-note-secret' --json; NOTE=$(id_of)
-want 0 sol do raypass.add --args '{"type":"wallet","name":"BTC","seed":"E2E-seed-words"}' --json
-want 0 sol do raypass.add --args '{"type":"card","name":"Visa","number":"4111111111111111","cvv":"123"}' --json
-want 0 sol do raypass.list --json; has GitHub; has Wifi; lacks E2E-pass-1
-want 0 sol do raypass.get --id "$GH" --json; has E2E-pass-1
-want 0 sol do raypass.totp --id "$GH" --json; has '"digits":6'
-want 0 sol do raypass.generate --mode words --words 5 --json; has entropy_bits
-want 0 sol do raypass.match --url https://github.com/login --json; has "$GH"
-want 0 sol do raypass.fill --id "$GH" --url https://github.com/login --json; has E2E-pass-1
-want 1 sol do raypass.fill --id "$GH" --url https://evil.example/ --json; has forbidden
-want 0 sol do raypass.match --url http://github.com/login --json; has '"insecure":true'
-want 1 sol do raypass.fill --id "$GH" --url http://github.com/login --json; has 'insecure page'
-want 0 sol do raypass.fill --args "{\"id\":\"$GH\",\"url\":\"http://github.com/login\",\"allow_insecure\":true}" --json; has E2E-pass-1
-want 0 sol do raypass.save_login --url https://github.com/login --user alice --pass E2E-pass-2 --json; has '"created":false'
-want 0 sol do raypass.get --id "$GH" --json; has E2E-pass-2; has history
-want 0 sol do raypass.trash --ids "$NOTE" --dry-run --json; has dry_run
-want 0 sol do raypass.trash --ids "$NOTE" --json
-want 0 sol do raypass.restore --ids "$NOTE" --json
-want 0 sol do raypass.trash --ids "$NOTE" --json
-want 0 sol do raypass.purge --all_trash --json; has '"purged":1'
-want 0 sol do raypass.purge --all_trash --dry-run --json; has '"ids":[]'
-want 0 sol do raypass.status --json; has '"orphaned_keyrings":[]'
-want 1 sol do raypass.recover --args - --json <<<'{"password":"no other vault"}'; has not_found
-want 0 sol do raypass.export --format encrypted --password 'e2e export pw' --json; has raypass_export
-want 2 sol do raypass.export --format encrypted --json
-want 0 sol do raypass.import --args - --json <<<'{"format":"chrome_csv","data":"name,url,username,password,note\nShop,https://shop.example,carol,E2E-pass-3,\n"}'
+want 0 sol do solcrypt.add --type note --name Wifi --notes 'E2E-note-secret' --json; NOTE=$(id_of)
+want 0 sol do solcrypt.add --args '{"type":"wallet","name":"BTC","seed":"E2E-seed-words"}' --json
+want 0 sol do solcrypt.add --args '{"type":"card","name":"Visa","number":"4111111111111111","cvv":"123"}' --json
+want 0 sol do solcrypt.list --json; has GitHub; has Wifi; lacks E2E-pass-1
+want 0 sol do solcrypt.get --id "$GH" --json; has E2E-pass-1
+want 0 sol do solcrypt.totp --id "$GH" --json; has '"digits":6'
+want 0 sol do solcrypt.generate --mode words --words 5 --json; has entropy_bits
+want 0 sol do solcrypt.match --url https://github.com/login --json; has "$GH"
+want 0 sol do solcrypt.fill --id "$GH" --url https://github.com/login --json; has E2E-pass-1
+want 1 sol do solcrypt.fill --id "$GH" --url https://evil.example/ --json; has forbidden
+want 0 sol do solcrypt.match --url http://github.com/login --json; has '"insecure":true'
+want 1 sol do solcrypt.fill --id "$GH" --url http://github.com/login --json; has 'insecure page'
+want 0 sol do solcrypt.fill --args "{\"id\":\"$GH\",\"url\":\"http://github.com/login\",\"allow_insecure\":true}" --json; has E2E-pass-1
+want 0 sol do solcrypt.save_login --url https://github.com/login --user alice --pass E2E-pass-2 --json; has '"created":false'
+want 0 sol do solcrypt.get --id "$GH" --json; has E2E-pass-2; has history
+want 0 sol do solcrypt.trash --ids "$NOTE" --dry-run --json; has dry_run
+want 0 sol do solcrypt.trash --ids "$NOTE" --json
+want 0 sol do solcrypt.restore --ids "$NOTE" --json
+want 0 sol do solcrypt.trash --ids "$NOTE" --json
+want 0 sol do solcrypt.purge --all_trash --json; has '"purged":1'
+want 0 sol do solcrypt.purge --all_trash --dry-run --json; has '"ids":[]'
+want 0 sol do solcrypt.status --json; has '"orphaned_keyrings":[]'
+want 1 sol do solcrypt.recover --args - --json <<<'{"password":"no other vault"}'; has not_found
+want 0 sol do solcrypt.export --format encrypted --password 'e2e export pw' --json; has raypass_export
+want 2 sol do solcrypt.export --format encrypted --json
+want 0 sol do solcrypt.import --args - --json <<<'{"format":"chrome_csv","data":"name,url,username,password,note\nShop,https://shop.example,carol,E2E-pass-3,\n"}'
 has '"imported":1'
-want 0 sol do --help raypass; has raypass.fill
-want 0 sol do raypass.add --help; has 'Approval: agents'
+want 0 sol do --help solcrypt; has solcrypt.fill
+want 0 sol do solcrypt.add --help; has 'Approval: agents'
 ok "every action answers on a real daemon"
 
 PW2='e2e master password 2'
-want 1 sol do raypass.change_password --args - --json <<<"{\"old\":\"wrong pw 1\",\"new\":\"$PW2\"}"
-want 0 sol do raypass.change_password --args - --json <<<"{\"old\":\"$PW\",\"new\":\"$PW2\"}"
-want 0 sol do raypass.lock --json
-want 1 sol do raypass.list --json; has locked
-want 1 sol do raypass.unlock --args - --json --dry-run <<<"{\"password\":\"$PW\"}"
-want 0 sol do raypass.unlock --args - --json <<<"{\"password\":\"$PW2\"}"
+want 1 sol do solcrypt.change_password --args - --json <<<"{\"old\":\"wrong pw 1\",\"new\":\"$PW2\"}"
+want 0 sol do solcrypt.change_password --args - --json <<<"{\"old\":\"$PW\",\"new\":\"$PW2\"}"
+want 0 sol do solcrypt.lock --json
+want 1 sol do solcrypt.list --json; has locked
+want 1 sol do solcrypt.unlock --args - --json --dry-run <<<"{\"password\":\"$PW\"}"
+want 0 sol do solcrypt.unlock --args - --json <<<"{\"password\":\"$PW2\"}"
 ok "change_password, lock, unlock"
 
 echo "== native messaging host"
 use A
-out=$(SOL_BIN=$SOL_BIN python3 - "$T/raypass-native" "$GH" <<'EOF'
+out=$(SOL_BIN=$SOL_BIN python3 - "$T/solcrypt-native" "$GH" <<'EOF'
 import json, struct, subprocess, sys
 p = subprocess.Popen([sys.argv[1], "chrome-extension://abcdefghijklmnopabcdefghijklmnop/"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-reqs = [{"action": "raypass.match", "args": {"url": "https://github.com/x"}},
-        {"action": "raypass.fill", "args": {"id": sys.argv[2], "url": "https://github.com/x"}},
-        {"action": "raypass.purge", "args": {"all_trash": True}}]
+reqs = [{"action": "solcrypt.match", "args": {"url": "https://github.com/x"}},
+        {"action": "solcrypt.fill", "args": {"id": sys.argv[2], "url": "https://github.com/x"}},
+        {"action": "solcrypt.purge", "args": {"all_trash": True}}]
 for i, r in enumerate(reqs):
     r["id"] = i; b = json.dumps(r).encode()
     p.stdin.write(struct.pack("=I", len(b)) + b); p.stdin.flush()
@@ -136,18 +137,18 @@ has '"id":0,"ok":true'; has E2E-pass-2; has 'not allowed through the browser ext
 ok "native host: match, fill, refusal"
 
 echo "== the UI is served through the daemon"
-want 0 curl -fsS --noproxy '*' "http://raypass.localhost:$PA/"; has '<title>Raypass</title>'
-ok "UI at raypass.localhost:$PA"
+want 0 curl -fsS --noproxy '*' "http://solcrypt.localhost:$PA/"; has '<title>SolCrypt</title>'
+ok "UI at solcrypt.localhost:$PA"
 
 echo "== live lock state streams through the daemon (/lockstate)"
 use A
-curl -sN --noproxy '*' -H 'Sec-Fetch-Site: same-origin' "http://raypass.localhost:$PA/lockstate" >"$T/lockstate" 2>&1 &
+curl -sN --noproxy '*' -H 'Sec-Fetch-Site: same-origin' "http://solcrypt.localhost:$PA/lockstate" >"$T/lockstate" 2>&1 &
 LS=$!
 waitfor 10 grep -q '"locked":false' "$T/lockstate" || die "no lock state from /lockstate: $(cat "$T/lockstate")"
-want 0 sol do raypass.lock --json
+want 0 sol do solcrypt.lock --json
 waitfor 10 grep -q '"locked":true' "$T/lockstate" || die "the lock did not reach the open stream (is the daemon buffering?)"
 kill $LS 2>/dev/null || true
-want 0 sol do raypass.unlock --args - --json <<<"{\"password\":\"$PW2\"}"
+want 0 sol do solcrypt.unlock --args - --json <<<"{\"password\":\"$PW2\"}"
 ok "/lockstate pushes the lock through Sol's UI proxy as it happens"
 
 echo "== feeds hold ciphertext only"
@@ -158,12 +159,12 @@ ok "no plaintext in A's data directory (apps/ holds the binary) or log"
 
 echo "== device B: same vault, same password, edits travel both ways"
 use B
-want 1 sol do raypass.unlock --args - --json <<<"{\"password\":\"$PW\"}"
-waitfor 20 sh -c "printf '%s' '{\"password\":\"$PW2\"}' | '$SOL_BIN' do raypass.unlock --args - --json" || die "B could not unlock"
-waitfor 20 sh -c "'$SOL_BIN' do raypass.list --json | grep -q GitHub" || die "B does not see A's items"
-want 0 sol do raypass.update --args "{\"id\":\"$GH\",\"name\":\"GitHub edited on B\"}" --json
+want 1 sol do solcrypt.unlock --args - --json <<<"{\"password\":\"$PW\"}"
+waitfor 20 sh -c "printf '%s' '{\"password\":\"$PW2\"}' | '$SOL_BIN' do solcrypt.unlock --args - --json" || die "B could not unlock"
+waitfor 20 sh -c "'$SOL_BIN' do solcrypt.list --json | grep -q GitHub" || die "B does not see A's items"
+want 0 sol do solcrypt.update --args "{\"id\":\"$GH\",\"name\":\"GitHub edited on B\"}" --json
 use A
-waitfor 20 sh -c "'$SOL_BIN' do raypass.list --json | grep -q 'GitHub edited on B'" || die "A does not see B's edit"
+waitfor 20 sh -c "'$SOL_BIN' do solcrypt.list --json | grep -q 'GitHub edited on B'" || die "A does not see B's edit"
 ok "B unlocked with A's password; B's edit reached A"
 
 echo "PASS ($pass checks)"

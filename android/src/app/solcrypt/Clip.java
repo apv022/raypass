@@ -26,7 +26,7 @@ final class Clip {
     static void copy(final Context c, String label, String value, boolean secret) {
         final ClipboardManager cm = (ClipboardManager) c.getSystemService(Context.CLIPBOARD_SERVICE);
         if (cm == null) return;
-        ClipData clip = ClipData.newPlainText(secret ? "Raypass" : label, value);
+        ClipData clip = ClipData.newPlainText(secret ? "SolCrypt" : label, value);
         if (secret) {
             PersistableBundle extras = new PersistableBundle();
             extras.putBoolean(EXTRA_IS_SENSITIVE, true);
@@ -47,7 +47,7 @@ final class Clip {
                 ClipDescription d = cm.getPrimaryClipDescription();
                 // d == null: we may not read it from the background; clear rather than leave a secret.
                 // Otherwise clear only our own copy (same label and a timestamp at or after it).
-                if (d != null && !(d.getLabel() != null && d.getLabel().toString().equals("Raypass") && d.getTimestamp() >= stamp - 1000)) return;
+                if (d != null && !(d.getLabel() != null && d.getLabel().toString().equals("SolCrypt") && d.getTimestamp() >= stamp - 1000)) return;
                 if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
                 else cm.setPrimaryClip(ClipData.newPlainText("", ""));
             }

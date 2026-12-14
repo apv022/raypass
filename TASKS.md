@@ -18,6 +18,11 @@ passed again on two more runs.
 
 ## Local beta migration
 
+Two real loopback nodes passed scripts/e2e-real-sol.sh (9 checks including
+native messaging, lock events, plaintext scan and bidirectional vault edits).
+Packaging uses SolCrypt names. Keep the Firefox ID and v1 signed paths intact.
+
+
 Source checkpoint d9ba32e. SolCrypt CLI, actions, Android package, extension and native
 host use the new ID. See README for the staged transition. Explicit grant required.
 The disposable LEGACY_PACKAGE round-trip recovered an original record by ID, rejected
@@ -36,7 +41,7 @@ the implementation sweep.
 - [x] Source patch applied. make check, build, extension, Brave 38 + 43, Java 62 and debug APK passed. Removed a reference to a non-public biometric constant on SDK 35. **Source first.** Rebase the tested white-key branding and Go module/import rename onto
   the current working branch. Verify desktop, extension and Android builds. This phase does
   not change vault addresses, grants, signatures, permission behavior, or saved key references.
-- [ ] **One vault through the ID change.** Coordinate the Sol contract before changing the
+- [x] **One vault through the ID change.** Coordinate the Sol contract before changing the
   manifest: action names must match the app ID, and signed feed addresses and app data are
   bound to it. Use either an explicit old-vault migration with verified encrypted
   recovery or a narrowly scoped compatibility bridge preserving the current authoritative

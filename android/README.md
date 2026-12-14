@@ -1,6 +1,6 @@
-# Raypass for Android
+# SolCrypt for Android
 
-The Android app of Raypass (`app.raypass`): an external Sol app that keeps your vault in your
+The Android app of SolCrypt (`app.solcrypt`): an external Sol app that keeps your vault in your
 Sol feeds `keys` and `vault`, encrypted on the phone (design/DESIGN.md "Crypto", byte for byte
 the same as the Go app; checked against `testdata/vectors.json`). It is built with the Android
 framework and `javax.crypto` only: no Gradle, no AndroidX, no third-party code.
@@ -8,7 +8,7 @@ framework and `javax.crypto` only: no Gradle, no AndroidX, no third-party code.
 ## What it does
 
 - **Connect** to Sol once (`app.sol.action.CONNECT`, pinned to Sol's package `app.sol` so no
-  other app can answer it; app id `raypass`, scope `feeds`); the token and API address stay in the
+  other app can answer it; app id `solcrypt`, scope `feeds`); the token and API address stay in the
   app's private storage, excluded from backups and device-to-device transfer. Handles Sol missing, denied, not set up, and
   a revoked token (401: connect again).
 - **Sync** with Sol's loopback API: `GET /v1/whoami`, read `<person>/raypass/keys` and `…/vault`
@@ -30,7 +30,7 @@ framework and `javax.crypto` only: no Gradle, no AndroidX, no third-party code.
   with custom fields; trash, restore, delete forever. `FLAG_SECURE` on every window.
 - **Generator**: characters or EFF words (`../gen/wordlist.txt`, the EFF large list, packed as `res/raw/wordlist`),
   entropy computed like the Go app.
-- **Autofill** (`RaypassAutofillService`): finds username/password/one-time-code fields from
+- **Autofill** (`SolCryptAutofillService`): finds username/password/one-time-code fields from
   autofill hints, HTML attributes, input types and id/hint words; offers logins matching
   `androidapp://<package>`, or the web domain reported by a known browser (URL rules, the
   suffix list `../urlmatch/suffixes.txt` and the equivalent domains `../urlmatch/equivalent.txt`,
@@ -38,7 +38,7 @@ framework and `javax.crypto` only: no Gradle, no AndroidX, no third-party code.
   only browsers are believed). In a browser only the fields of the focused frame are filled,
   under that frame's domain, so a cross-site iframe never gets the page's login. A one-time-code
   field gets the item's TOTP code, computed when you pick it.
-- **Search Raypass**: every login screen also gets a "Search Raypass" entry ("Unlock Raypass"
+- **Search SolCrypt**: every login screen also gets a "Search SolCrypt" entry ("Unlock SolCrypt"
   when locked), which opens a picker of your logins, the likely ones first (a curated table of
   well-known apps, e.g. X → x.com, and the words of the app's package name; these only order the
   list, they never fill on their own). Tap one and it fills. "Remember for <app>" (on by
@@ -46,15 +46,15 @@ framework and `javax.crypto` only: no Gradle, no AndroidX, no third-party code.
   on every device.
 - **Multi-step sign-ins** (X: username first, password on the next screen): the username
   screen fills just the username; the password screen lists the login you just used first; and
-  "Save to Raypass?" waits for the password screen and saves both (Android 10+).
+  "Save to SolCrypt?" waits for the password screen and saves both (Android 10+).
 - Saves new or changed logins (same user and domain updates the password and keeps the old one
-  in history). Raypass's own windows are excluded from other autofill services.
+  in history). SolCrypt's own windows are excluded from other autofill services.
 
 ## Build
 
 ```sh
-android/toolchain.sh   # once: android.jar (API 34) + dx into ~/raypass-mobile/.toolchain, checks tools
-android/build.sh       # build/raypass.apk, signed with a debug key kept in the toolchain directory
+android/toolchain.sh   # once: android.jar (API 34) + dx into ~/solcrypt-mobile/.toolchain, checks tools
+android/build.sh       # build/solcrypt.apk, signed with a debug key kept in the toolchain directory
 android/test.sh        # the pure-Java tests on the JDK (no device)
 ```
 
@@ -67,57 +67,57 @@ cannot desugar lambdas (ART has no LambdaMetafactory), the code uses anonymous c
 `build.sh` refuses any `invokedynamic`. A release build: `RELEASE=1` with `RAYPASS_KEYSTORE`,
 `RAYPASS_KEY_ALIAS` and `RAYPASS_KEYSTORE_PASS` in the environment (never argv).
 
-Code layout: `src/app/raypass/core/` is pure Java (no `android.*`; `test.sh` refuses it): JSON,
+Code layout: `src/app/solcrypt/core/` is pure Java (no `android.*`; `test.sh` refuses it): JSON,
 crypto, keyring, entries, CRDT map and HLC, item model, TOTP, URL matching, autofill field
-heuristics, generator, session. `src/app/raypass/` is the Android side. `test/` is a tiny
+heuristics, generator, session. `src/app/solcrypt/` is the Android side. `test/` is a tiny
 `main()` test runner (JUnit would be a third-party library).
 
 ## Install and connect
 
 1. Install Sol on the phone and set it up.
-2. `adb install -r android/build/raypass.apk`
-3. Open Raypass, tap **Connect to Sol**, and allow it in Sol.
-4. Raypass reads your keys from Sol. If you already have a vault (on your laptop, say), unlock it
+2. `adb install -r android/build/solcrypt.apk`
+3. Open SolCrypt, tap **Connect to Sol**, and allow it in Sol.
+4. SolCrypt reads your keys from Sol. If you already have a vault (on your laptop, say), unlock it
    with your master password; otherwise create one.
 
 ## Use it for autofill
 
 Settings → Passwords & accounts (or System → Languages & input → Autofill service, depending on
-the Android version) → Autofill service → **Raypass**. Raypass's own Settings screen has a
-**Use Raypass for autofill** button that opens that page. Biometric unlock is in the same
+the Android version) → Autofill service → **SolCrypt**. SolCrypt's own Settings screen has a
+**Use SolCrypt for autofill** button that opens that page. Biometric unlock is in the same
 Settings screen, once the vault is unlocked.
 
 ## Troubleshooting autofill
 
-- **No Raypass entry at all.** Raypass must be *the* autofill service: Settings → Passwords &
+- **No SolCrypt entry at all.** SolCrypt must be *the* autofill service: Settings → Passwords &
   accounts (on newer versions: Passwords, passkeys & accounts, or Passwords, passkeys &
-  autofill) → Autofill service (or "Preferred service") → **Raypass**, and turn Google's off
-  (Android 14+ also lists "additional" providers; make Raypass the preferred one). On Samsung: Settings →
-  General management → Passwords and autofill → Autofill service → Raypass (and turn off
+  autofill) → Autofill service (or "Preferred service") → **SolCrypt**, and turn Google's off
+  (Android 14+ also lists "additional" providers; make SolCrypt the preferred one). On Samsung: Settings →
+  General management → Passwords and autofill → Autofill service → SolCrypt (and turn off
   Samsung Pass for autofill if it is on).
-- **An app shows only "Search Raypass".** The app has no login linked to it yet (a login
+- **An app shows only "Search SolCrypt".** The app has no login linked to it yet (a login
   imported from another manager has the site's web address, e.g. x.com, not the app). Tap
-  **Search Raypass**, pick the login, keep **Remember for <app>** ticked: from then on that app
+  **Search SolCrypt**, pick the login, keep **Remember for <app>** ticked: from then on that app
   is matched automatically, on every device.
 - **Chrome fills nothing.** Chrome 131+ uses its own autofill unless told otherwise: Chrome →
   Settings → Autofill services → **Autofill using another service**, then restart Chrome.
   Firefox and most other browsers use Android's autofill directly.
-- **Nothing happens when tapping an entry / "Unlock Raypass" fails.** Raypass needs Sol
-  installed and set up, and Raypass connected to it (open Raypass: it says so if it is not).
+- **Nothing happens when tapping an entry / "Unlock SolCrypt" fails.** SolCrypt needs Sol
+  installed and set up, and SolCrypt connected to it (open SolCrypt: it says so if it is not).
   Your vault is read from the cache on the phone, so unlocking works offline once it has synced.
-- **The suggestion appears in the dropdown, not above the keyboard.** That is expected: Raypass
+- **The suggestion appears in the dropdown, not above the keyboard.** That is expected: SolCrypt
   uses the dropdown under the field, which works with every keyboard; it offers no keyboard
   (inline) suggestions.
 - **A sign-in over two screens** (username, then password): the username screen offers just the
   username; the password screen then lists the same login first. If you typed the username
-  yourself, "Save to Raypass?" appears after the password screen with both.
+  yourself, "Save to SolCrypt?" appears after the password screen with both.
 
 ## Not done yet
 
-- Import and export (the Go app's `raypass.import` / `raypass.export`) are not on the phone;
+- Import and export (the Go app's `solcrypt.import` / `solcrypt.export`) are not on the phone;
   use the desktop app.
 - The health report is not shown on the phone.
-- No autofill compatibility mode: Chrome fills through Raypass once "Autofill using another
+- No autofill compatibility mode: Chrome fills through SolCrypt once "Autofill using another
   service" is chosen in Chrome's settings (Chrome 131+); Firefox and other browsers with native
   autofill work directly. No inline (keyboard) suggestions; the dropdown is used (inline ones
   need androidx's Slice format).
