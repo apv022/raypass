@@ -16,6 +16,11 @@ Results on 2026-12-13: make check pass; make extension pass; make browser-test i
 Chromium 158.0.8127.0 (RAYPASS_BROWSER set): PASS 38 extension/test, PASS 43 ui/test, and ui/test
 passed again on two more runs.
 
+## Physical vault recovery smoke
+
+APV confirmed vault recovery on Dec 13. The report does not specify the recovery method;
+do not treat this as an in-place Android APK upgrade or Raygent key round-trip pass.
+
 ## Beta 8 pass 1 (2026-12-13): lock, stale answers, Raygent round-trip
 
 Bug found and fixed: a vault action (get, list, export, ...) took the unlocked state, released
