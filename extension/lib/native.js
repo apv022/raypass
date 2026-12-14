@@ -1,12 +1,12 @@
-// The client side of the native messaging host (cmd/raypass-native): one port, requests
+// The client side of the native messaging host (cmd/solcrypt-native): one port, requests
 // correlated by id, every request with a timeout, every pending request failed when the port
 // drops. connect() is injected (chrome.runtime.connectNative in the background, a fake in tests).
-// A classic script (see urlmatch.js); it adds globalThis.Raypass.NativeClient.
+// A classic script (see urlmatch.js); it adds globalThis.SolCrypt.NativeClient.
 (function (root) {
   'use strict';
 
   /** An error with the host's {code, message}. */
-  class RaypassError extends Error {
+  class SolCryptError extends Error {
     constructor(code, message) {
       super(message || code);
       this.code = code;
@@ -15,7 +15,7 @@
 
   // How long the extension waits for each action: a little longer than the host's own timeout,
   // so the host's "timeout" answer wins when sol hangs.
-  const TIMEOUTS = { 'raypass.unlock': 95000, ping: 5000 };
+  const TIMEOUTS = { 'solcrypt.unlock': 95000, ping: 5000 };
   const DEFAULT_TIMEOUT = 25000;
 
   class NativeClient {
@@ -46,8 +46,8 @@
         const err = this.lastError(port);
         // Chrome's text for a host that is not installed (or not allowed for this extension).
         const missing = err && /not found|forbidden|not exist|No such native/i.test(err.message || '');
-        this.drop(new RaypassError(missing ? 'host_missing' : 'host_unavailable',
-          missing ? 'the Raypass native host is not installed (raypass-native install)' : 'the Raypass native host stopped'));
+        this.drop(new SolCryptError(missing ? 'host_missing' : 'host_unavailable',
+          missing ? 'the SolCrypt native host is not installed (solcrypt-native install)' : 'the SolCrypt native host stopped'));
       });
       return port;
     }
@@ -72,7 +72,7 @@
       clearTimeout(p.timer);
       this.idle();
       if (m.ok === true) p.resolve(m.result);
-      else p.reject(new RaypassError(m.error?.code || 'internal', m.error?.message || 'failed'));
+      else p.reject(new SolCryptError(m.error?.code || 'internal', m.error?.message || 'failed'));
     }
 
     /** Runs action with args through the host; resolves with its result. */
@@ -80,7 +80,7 @@
       return new Promise((resolve, reject) => {
         let port;
         try { port = this.ensure(); } catch (e) {
-          reject(new RaypassError('host_missing', String(e?.message || e)));
+          reject(new SolCryptError('host_missing', String(e?.message || e)));
           return;
         }
         clearTimeout(this.idleTimer);
@@ -88,7 +88,7 @@
         const timer = setTimeout(() => {
           this.pending.delete(id);
           this.idle();
-          reject(new RaypassError('timeout', 'Raypass did not answer in time'));
+          reject(new SolCryptError('timeout', 'SolCrypt did not answer in time'));
         }, TIMEOUTS[action] || DEFAULT_TIMEOUT);
         this.pending.set(id, { resolve, reject, timer });
         try {
@@ -97,7 +97,7 @@
           this.pending.delete(id);
           clearTimeout(timer);
           this.port = null;
-          reject(new RaypassError('host_unavailable', String(e?.message || e)));
+          reject(new SolCryptError('host_unavailable', String(e?.message || e)));
         }
       });
     }
@@ -106,15 +106,15 @@
     close() {
       if (this.port) { try { this.port.disconnect(); } catch { /* gone */ } }
       this.port = null;
-      this.drop(new RaypassError('host_unavailable', 'closed'));
+      this.drop(new SolCryptError('host_unavailable', 'closed'));
     }
   }
 
   /** Whether err is the vault's "locked" answer (forbidden/locked, design/DESIGN.md). */
   function isLocked(err) { return !!err && err.code === 'forbidden' && err.message === 'locked'; }
 
-  const ns = root.Raypass || (root.Raypass = {});
+  const ns = root.SolCrypt || (root.SolCrypt = {});
   ns.NativeClient = NativeClient;
-  ns.RaypassError = RaypassError;
+  ns.SolCryptError = SolCryptError;
   ns.isLocked = isLocked;
 })(globalThis);

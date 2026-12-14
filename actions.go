@@ -1,4 +1,4 @@
-package raypass
+package solcrypt
 
 import (
 	"context"
@@ -52,7 +52,7 @@ func (a *App) registerActions(act *sol.Actions) {
 	handle := func(name string, active bool, f func(ctx context.Context, c sol.Call) (any, error)) {
 		act.Handle(name, func(ctx context.Context, c sol.Call) (any, error) {
 			if !c.Caller.Self {
-				return nil, sol.Errorf("forbidden", "Raypass answers only my own devices and agents")
+				return nil, sol.Errorf("forbidden", "SolCrypt answers only my own devices and agents")
 			}
 			if err := a.fresh(ctx); err != nil {
 				return nil, err
@@ -82,29 +82,29 @@ func (a *App) registerActions(act *sol.Actions) {
 			return out, err
 		})
 	}
-	handle("raypass.status", false, a.actStatus)
-	handle("raypass.setup", true, a.actSetup)
-	handle("raypass.unlock", true, a.actUnlock)
-	handle("raypass.lock", false, a.actLock)
-	handle("raypass.change_password", true, a.actChangePassword)
-	handle("raypass.generate", false, a.actGenerate)
-	vh("raypass.list", a.actList)
-	vh("raypass.get", a.actGet)
-	vh("raypass.add", a.actAdd)
-	vh("raypass.update", a.actUpdate)
-	vh("raypass.trash", a.actTrash)
-	vh("raypass.restore", a.actRestore)
-	vh("raypass.purge", a.actPurge)
-	vh("raypass.totp", a.actTOTP)
-	vh("raypass.match", a.actMatch)
-	vh("raypass.fill", a.actFill)
-	vh("raypass.save_login", a.actSaveLogin)
-	vh("raypass.folders", a.actFolders)
-	vh("raypass.health", a.actHealth)
-	vh("raypass.export", a.actExport)
-	vh("raypass.import", a.actImport)
-	vh("raypass.settings", a.actSettings)
-	vh("raypass.recover", a.actRecover)
+	handle("solcrypt.status", false, a.actStatus)
+	handle("solcrypt.setup", true, a.actSetup)
+	handle("solcrypt.unlock", true, a.actUnlock)
+	handle("solcrypt.lock", false, a.actLock)
+	handle("solcrypt.change_password", true, a.actChangePassword)
+	handle("solcrypt.generate", false, a.actGenerate)
+	vh("solcrypt.list", a.actList)
+	vh("solcrypt.get", a.actGet)
+	vh("solcrypt.add", a.actAdd)
+	vh("solcrypt.update", a.actUpdate)
+	vh("solcrypt.trash", a.actTrash)
+	vh("solcrypt.restore", a.actRestore)
+	vh("solcrypt.purge", a.actPurge)
+	vh("solcrypt.totp", a.actTOTP)
+	vh("solcrypt.match", a.actMatch)
+	vh("solcrypt.fill", a.actFill)
+	vh("solcrypt.save_login", a.actSaveLogin)
+	vh("solcrypt.folders", a.actFolders)
+	vh("solcrypt.health", a.actHealth)
+	vh("solcrypt.export", a.actExport)
+	vh("solcrypt.import", a.actImport)
+	vh("solcrypt.settings", a.actSettings)
+	vh("solcrypt.recover", a.actRecover)
 }
 
 func decode(c sol.Call, v any) error {
@@ -215,7 +215,7 @@ func (a *App) checkPassword(ctx context.Context, password string) ([]byte, vault
 	}
 	kr := a.keyring()
 	if !kr.OK {
-		return nil, vault.Keyring{}, sol.Errorf("not_found", "there is no vault yet: set one up with raypass.setup")
+		return nil, vault.Keyring{}, sol.Errorf("not_found", "there is no vault yet: set one up with solcrypt.setup")
 	}
 	vk, err := kr.Current.Unwrap(password)
 	switch {
@@ -324,7 +324,7 @@ func (a *App) appendKeyring(ctx context.Context, kr vault.Keyring) (any, error) 
 
 // ---------- reads ----------
 
-// Row is one line of raypass.list and raypass.match: no secrets.
+// Row is one line of solcrypt.list and solcrypt.match: no secrets.
 type Row struct {
 	ID      string   `json:"id"`
 	Type    string   `json:"type"`
@@ -337,8 +337,8 @@ type Row struct {
 	HasTOTP bool     `json:"has_totp"`
 	Updated int64    `json:"updated"`
 	Trashed int64    `json:"trashed"`
-	// Insecure is set by raypass.match only: the page is plain http and the login was saved
-	// for https (urlmatch.Insecure). raypass.fill refuses it unless allow_insecure is given.
+	// Insecure is set by solcrypt.match only: the page is plain http and the login was saved
+	// for https (urlmatch.Insecure). solcrypt.fill refuses it unless allow_insecure is given.
 	Insecure bool `json:"insecure,omitempty"`
 }
 
@@ -781,7 +781,7 @@ func (a *App) bulk(ctx context.Context, c sol.Call, st *vault.State, key string,
 	ids := in.IDs
 	if in.AllTrash {
 		if key != "purged" {
-			return nil, bad("all_trash is only for raypass.purge")
+			return nil, bad("all_trash is only for solcrypt.purge")
 		}
 		ids = append(ids, st.TrashedIDs()...)
 	}
@@ -862,7 +862,7 @@ func (a *App) actSaveLogin(ctx context.Context, c sol.Call, st *vault.State) (an
 func mustJSON(v any) json.RawMessage {
 	b, err := json.Marshal(v)
 	if err != nil {
-		panic("raypass: unmarshalable value")
+		panic("solcrypt: unmarshalable value")
 	}
 	return b
 }

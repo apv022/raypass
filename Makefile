@@ -1,4 +1,4 @@
-# Raypass. Standard library Go and Sol's SDK only; no Node, no build step for the UIs.
+# SolCrypt. Standard library Go and Sol's SDK only; no Node, no build step for the UIs.
 
 GO ?= go
 EXE := $(shell $(GO) env GOEXE)
@@ -17,32 +17,32 @@ check:
 raygent-roundtrip:
 	scripts/raygent-roundtrip.sh
 
-# bin/raypass (the Sol app) and bin/raypass-native (the browser extension's native host).
+# bin/solcrypt (the Sol app) and bin/solcrypt-native (the browser extension's native host).
 build:
-	$(GO) build -trimpath -o bin/raypass$(EXE) ./cmd/raypass
-	$(GO) build -trimpath -o bin/raypass-native$(EXE) ./cmd/raypass-native
+	$(GO) build -trimpath -o bin/solcrypt$(EXE) ./cmd/solcrypt
+	$(GO) build -trimpath -o bin/solcrypt-native$(EXE) ./cmd/solcrypt-native
 
 # The UI against an in-memory Sol: one person, two devices, a seeded vault.
 dev:
-	$(GO) run ./cmd/raypass-dev
+	$(GO) run ./cmd/solcrypt-dev
 
 # Every */test/index.html in headless Chromium.
 browser-test:
 	$(GO) run ./cmd/browsertest
 
-# build/raypass-extension-{chrome,firefox}.zip
+# build/solcrypt-extension-{chrome,firefox}.zip
 extension:
 	$(GO) run ./cmd/extpack
 
-# build/raypass-app/: a directory `sol app install build/raypass-app` accepts: app.json, the
-# raypass binary its exec names, and icon.svg. Cross-build with GOOS/GOARCH; for Windows the
-# exec of the copied app.json becomes raypass.exe.
+# build/solcrypt-app/: a directory `sol app install build/solcrypt-app` accepts: app.json, the
+# solcrypt binary its exec names, and icon.svg. Cross-build with GOOS/GOARCH; for Windows the
+# exec of the copied app.json becomes solcrypt.exe.
 package:
-	mkdir -p build/raypass-app
-	$(GO) build -trimpath -o build/raypass-app/raypass$(EXE) ./cmd/raypass
-	sed 's/"exec": "raypass"/"exec": "raypass$(EXE)"/' app.json > build/raypass-app/app.json
-	cp ui/icon.svg build/raypass-app/icon.svg
-	@echo "Install with: sol app install build/raypass-app"
+	mkdir -p build/solcrypt-app
+	$(GO) build -trimpath -o build/solcrypt-app/solcrypt$(EXE) ./cmd/solcrypt
+	sed 's/"exec": "solcrypt"/"exec": "solcrypt$(EXE)"/' app.json > build/solcrypt-app/app.json
+	cp ui/icon.svg build/solcrypt-app/icon.svg
+	@echo "Install with: sol app install build/solcrypt-app"
 
 # Replace gen/wordlist.txt (a generated fallback when the EFF list could not be fetched) with the
 # EFF large word list, checking its shape (7776 "ddddd<TAB>word" lines) first.

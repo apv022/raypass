@@ -337,9 +337,9 @@ func Filename(format string, now time.Time) string {
 	d := now.Format("2006-01-02")
 	switch format {
 	case exportFormatCSV:
-		return fmt.Sprintf("raypass-export-%s.csv", d)
+		return fmt.Sprintf("solcrypt-export-%s.csv", d)
 	case exportFormatCrypt:
-		return fmt.Sprintf("raypass-export-%s.encrypted.json", d)
+		return fmt.Sprintf("solcrypt-export-%s.encrypted.json", d)
 	}
-	return fmt.Sprintf("raypass-export-%s.json", d)
+	return fmt.Sprintf("solcrypt-export-%s.json", d)
 }

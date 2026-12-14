@@ -3,7 +3,7 @@
 // from there through the native host); the popup only holds a secret for the instant of a copy.
 // All data reaches the DOM through textContent.
 
-const WEB_UI = 'http://raypass.localhost:7777/';
+const WEB_UI = 'http://solcrypt.localhost:7777/';
 const $ = (id) => document.getElementById(id);
 
 let tab = null;
@@ -93,11 +93,11 @@ function problem(title, text, help) {
 function showError(e) {
   switch (e.code) {
     case 'host_missing':
-      return problem('Connect the extension', 'The SolCrypt native host is not installed on this computer. Run raypass-native install once.', 'options');
+      return problem('Connect the extension', 'The SolCrypt native host is not installed on this computer. Run solcrypt-native install once.', 'options');
     case 'unavailable':
       return problem('Sol is not running', 'Start Sol on this computer (run sol), then try again.', 'options');
     case 'sol_not_found':
-      return problem('Sol not found', 'Install Sol, then run raypass-native install again so the host can find it.', 'options');
+      return problem('Sol not found', 'Install Sol, then run solcrypt-native install again so the host can find it.', 'options');
     case 'not_installed':
       return problem('SolCrypt is not in Sol', 'Install the SolCrypt app in Sol (sol app install).', 'options');
     case 'approval_required':
@@ -122,7 +122,7 @@ $('unlock-form').addEventListener('submit', async (e) => {
   $('unlock-btn').textContent = 'Unlocking…';
   $('unlock-error').textContent = '';
   try {
-    await send({ type: 'ext.call', action: 'raypass.unlock', args: { password: pw } });
+    await send({ type: 'ext.call', action: 'solcrypt.unlock', args: { password: pw } });
     $('master').value = '';
     await showMain();
   } catch (err) {
@@ -141,7 +141,7 @@ function totpButton(id, sub) {
   let timer = 0, tick = 0;
   const b = button('Code', 'Copy the one-time code', async () => {
     try {
-      const t = await api('raypass.totp', { id });
+      const t = await api('solcrypt.totp', { id });
       await copy(t.code, 'Code', true);
       render(t);
     } catch (e) { toast(e.message); }
@@ -171,7 +171,7 @@ function totpButton(id, sub) {
     tick = setInterval(draw, 1000);
     // The code changes at the end of its period: fetch the next one then (time, not state).
     timer = setTimeout(async () => {
-      try { render(await api('raypass.totp', { id })); } catch { clearInterval(tick); }
+      try { render(await api('solcrypt.totp', { id })); } catch { clearInterval(tick); }
     }, t.remaining * 1000 + 300);
   }
   return b;
@@ -185,7 +185,7 @@ function itemRow(it, { fill, passFor }) {
   meta.append(h('div', 'name', it.name || '(no name)'), sub);
   li.append(meta);
   const acts = h('div', 'acts');
-  // A login saved for https on a plain http page (raypass.match says insecure): its password
+  // A login saved for https on a plain http page (solcrypt.match says insecure): its password
   // leaves the vault for this page only after a second, explicit click on "… anyway".
   let confirmed = !(fill && it.insecure);
   const warn = () => {
@@ -246,13 +246,13 @@ async function loadMatches() {
     $('matches-empty').classList.remove('hidden');
     return;
   }
-  const rows = await api('raypass.match', { url: tab.url });
+  const rows = await api('solcrypt.match', { url: tab.url });
   // fill takes the tab's URL as the browser reports it; the vault refuses a URL that does not match.
   // allow is true only for an insecure row the person confirmed (itemRow's guarded buttons).
   const passFor = async (it, allow) => {
     const args = { id: it.id, url: tab.url };
     if (allow && it.insecure) args.allow_insecure = true;
-    return (await api('raypass.fill', args)).pass;
+    return (await api('solcrypt.fill', args)).pass;
   };
   for (const it of rows || []) list.append(itemRow(it, { fill: true, passFor }));
   if (!rows?.length) {
@@ -267,11 +267,11 @@ let searchSeq = 0, searchTimer = 0;
 async function search() {
   const seq = ++searchSeq;
   const q = $('q').value.trim();
-  const rows = await api('raypass.list', q ? { query: q } : {});
+  const rows = await api('solcrypt.list', q ? { query: q } : {});
   if (seq !== searchSeq) return;
   const list = $('results');
   list.replaceChildren();
-  const passFor = async (it) => (await api('raypass.get', { id: it.id })).pass;
+  const passFor = async (it) => (await api('solcrypt.get', { id: it.id })).pass;
   for (const it of (rows || []).slice(0, 100)) list.append(itemRow(it, { fill: false, passFor }));
   $('results-empty').classList.toggle('hidden', !!rows?.length);
 }
@@ -295,7 +295,7 @@ function genArgs() {
 
 async function generate() {
   try {
-    const r = await api('raypass.generate', genArgs());
+    const r = await api('solcrypt.generate', genArgs());
     generated = r.password;
     $('gen-pass').textContent = generated;
     $('gen-bits').textContent = `${Math.round(r.entropy_bits)} bits`;
@@ -369,7 +369,7 @@ async function loadSave() {
 function openWeb() { chrome.tabs.create({ url: WEB_UI }); window.close(); }
 $('open-web').addEventListener('click', openWeb);
 $('lock').addEventListener('click', async () => {
-  try { await api('raypass.lock'); } catch { /* shows below */ }
+  try { await api('solcrypt.lock'); } catch { /* shows below */ }
   showUnlock();
 });
 $('problem-retry').addEventListener('click', () => start());

@@ -1,5 +1,5 @@
 // The setup and unlock screens, and the strength meter they share with the editor and settings.
-// The master password is read from the field at submit, sent with raypass.setup / unlock, and
+// The master password is read from the field at submit, sent with solcrypt.setup / unlock, and
 // the field is cleared right after: the page never keeps it.
 import { html, render } from '/sol.js';
 import { strength } from '/lib.js';

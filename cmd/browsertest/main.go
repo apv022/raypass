@@ -1,4 +1,4 @@
-// Command browsertest runs Raypass's browser JavaScript test suites in a real headless browser,
+// Command browsertest runs SolCrypt's browser JavaScript test suites in a real headless browser,
 // with no Node.js. It serves the repository root (plus /kit/ from Sol's ui/kit and /sol.js from
 // Sol's sdk/js, the same paths the app serves), opens each suite's test/index.html in headless
 // Chromium (one at a time, fresh profile each), and waits for the page to POST its result to

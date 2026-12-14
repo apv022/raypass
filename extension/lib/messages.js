@@ -4,13 +4,13 @@
 //            message), report a submitted login, and answer the save bar. Nothing else.
 //   ext      from our own pages (popup, options): any allowlisted native action.
 // Anything else, any extra field, or any field of the wrong type is refused. A classic script
-// (see urlmatch.js); it adds globalThis.Raypass.msg.
+// (see urlmatch.js); it adds globalThis.SolCrypt.msg.
 (function (root) {
   'use strict';
 
   /** The native actions the host forwards (design/DESIGN.md "Browser extension"). */
-  const ACTIONS = ['raypass.status', 'raypass.unlock', 'raypass.lock', 'raypass.match', 'raypass.fill',
-    'raypass.save_login', 'raypass.generate', 'raypass.totp', 'raypass.list', 'raypass.get'];
+  const ACTIONS = ['solcrypt.status', 'solcrypt.unlock', 'solcrypt.lock', 'solcrypt.match', 'solcrypt.fill',
+    'solcrypt.save_login', 'solcrypt.generate', 'solcrypt.totp', 'solcrypt.list', 'solcrypt.get'];
 
   const ID = /^[0-9a-f]{16}$/;
   const TOKEN = /^[0-9a-f]{32}$/;
@@ -69,6 +69,6 @@
   /** Validates a message from one of the extension's own pages; throws likewise. */
   function ext(m) { return check(EXT, m); }
 
-  const ns = root.Raypass || (root.Raypass = {});
+  const ns = root.SolCrypt || (root.SolCrypt = {});
   ns.msg = { ACTIONS, content, ext };
 })(globalThis);

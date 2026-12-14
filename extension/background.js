@@ -1,25 +1,25 @@
-// Raypass background: the only part of the extension that talks to the native host. It keeps
+// SolCrypt background: the only part of the extension that talks to the native host. It keeps
 // no secret beyond the moment it passes one on: credentials go from the host straight to the
 // frame that asked for them, and a submitted login waits (in memory and the browser's
 // memory-only session storage, never on disk) only until the person answers the save bar.
 //
 // Rules this file enforces (design/DESIGN.md "Browser extension"):
-//   - the URL given to raypass.match / raypass.fill / raypass.save_login is the URL the browser
+//   - the URL given to solcrypt.match / solcrypt.fill / solcrypt.save_login is the URL the browser
 //     reports for the sending frame (sender.url) or tab, never one from a message;
 //   - only the top frame, or a frame of the same registrable domain as the top frame, is filled;
 //   - content scripts can only ask for their own frame's matches and fills; every other action
 //     is for the extension's own pages, and only the allowlisted ones;
 //   - a login saved for https is filled into a plain http page only after the person confirmed
-//     the warning (allow_insecure), in the page's own Raypass panel or in the popup;
+//     the warning (allow_insecure), in the page's own SolCrypt panel or in the popup;
 //   - nothing calls the vault on its own (no badge counts on navigation): every vault call is
-//     something the person did, so Raypass's auto-lock keeps working.
+//     something the person did, so SolCrypt's auto-lock keeps working.
 import './lib/urlmatch.js';
 import './lib/messages.js';
 import './lib/native.js';
 
-const { url: U, msg: M, NativeClient, RaypassError, isLocked } = globalThis.Raypass;
+const { url: U, msg: M, NativeClient, SolCryptError, isLocked } = globalThis.SolCrypt;
 
-const HOST = 'app.raypass.native';
+const HOST = 'app.solcrypt.native';
 const SAVE_TTL = 5 * 60 * 1000;
 const USER_TTL = 10 * 60 * 1000;
 const EXT_ORIGIN = chrome.runtime.getURL('');
@@ -30,15 +30,15 @@ const native = new NativeClient(() => chrome.runtime.connectNative(HOST), {
 
 // ---- status cache ---------------------------------------------------------------------------
 
-/** The last raypass.status we saw, adjusted by lock/unlock answers. Not a secret. */
+/** The last solcrypt.status we saw, adjusted by lock/unlock answers. Not a secret. */
 let status = null;
 
 async function call(action, args = {}) {
   try {
     const res = await native.call(action, args);
-    if (action === 'raypass.status') status = res;
-    if (action === 'raypass.unlock' && status) status = { ...status, locked: false };
-    if (action === 'raypass.lock' && status) status = { ...status, locked: true };
+    if (action === 'solcrypt.status') status = res;
+    if (action === 'solcrypt.unlock' && status) status = { ...status, locked: false };
+    if (action === 'solcrypt.lock' && status) status = { ...status, locked: true };
     return res;
   } catch (e) {
     if (isLocked(e) && status) status = { ...status, locked: true };
@@ -110,7 +110,7 @@ async function fillBest(tab, frameId, frameUrl) {
   if (!U.fillable(target.url)) return;
   let rows;
   try {
-    rows = await call('raypass.match', { url: target.url });
+    rows = await call('solcrypt.match', { url: target.url });
   } catch (e) {
     if (isLocked(e)) {
       openPopup();
@@ -186,11 +186,11 @@ async function onSubmitted(sender, user, pass) {
   }
   let update = false, locked = false;
   try {
-    const rows = await call('raypass.match', { url: sender.url });
+    const rows = await call('solcrypt.match', { url: sender.url });
     const same = (rows || []).find((r) => (r.user || '') === user);
     if (same) {
       // Only compared here, never sent to the page: an http page may check an https login.
-      const cur = await call('raypass.fill', { id: same.id, url: sender.url, allow_insecure: true });
+      const cur = await call('solcrypt.fill', { id: same.id, url: sender.url, allow_insecure: true });
       if (cur.pass === pass) return; // nothing new: no bar
       update = true;
     }
@@ -206,9 +206,9 @@ async function onSubmitted(sender, user, pass) {
 /** The person answered the save bar (or the popup): save or forget the pending login. */
 async function onSaveAnswer(tabId, token, save) {
   const p = await getPending(tabId);
-  if (!p || p.token !== token) throw new RaypassError('not_found', 'nothing to save');
+  if (!p || p.token !== token) throw new SolCryptError('not_found', 'nothing to save');
   if (!save) { await dropPending(tabId); return { saved: false }; }
-  const res = await call('raypass.save_login', { url: p.url, user: p.user, pass: p.pass });
+  const res = await call('solcrypt.save_login', { url: p.url, user: p.user, pass: p.pass });
   await dropPending(tabId);
   return { saved: true, created: !!res?.created };
 }
@@ -255,20 +255,20 @@ async function onContent(m, sender) {
       noteFrame(sender, m);
       return {};
     case 'cs.matches': {
-      if (!frameAllowed(sender)) throw new RaypassError('forbidden', 'SolCrypt does not fill this frame');
+      if (!frameAllowed(sender)) throw new SolCryptError('forbidden', 'SolCrypt does not fill this frame');
       try {
-        return { items: (await call('raypass.match', { url: sender.url })) || [] };
+        return { items: (await call('solcrypt.match', { url: sender.url })) || [] };
       } catch (e) {
         if (isLocked(e)) return { locked: true, items: [] };
         throw e;
       }
     }
     case 'cs.fill': {
-      if (!frameAllowed(sender)) throw new RaypassError('forbidden', 'SolCrypt does not fill this frame');
+      if (!frameAllowed(sender)) throw new SolCryptError('forbidden', 'SolCrypt does not fill this frame');
       // allowInsecure: the person clicked "Fill anyway" on the insecure-page warning.
       const args = { id: m.id, url: sender.url };
       if (m.allowInsecure === true) args.allow_insecure = true;
-      const r = await call('raypass.fill', args);
+      const r = await call('solcrypt.fill', args);
       return { user: r.user || '', pass: r.pass || '', totp: r.totp || '' };
     }
     case 'cs.username':
@@ -281,13 +281,13 @@ async function onContent(m, sender) {
       if (sender.frameId !== 0) return { save: null };
       return { save: summary(await getPending(sender.tab.id)) };
     case 'cs.saveAnswer':
-      if (sender.frameId !== 0) throw new RaypassError('forbidden', 'not the top frame');
+      if (sender.frameId !== 0) throw new SolCryptError('forbidden', 'not the top frame');
       return onSaveAnswer(sender.tab.id, m.token, m.save);
     case 'cs.openPopup':
       openPopup();
       return {};
   }
-  throw new RaypassError('bad_request', 'unknown message');
+  throw new SolCryptError('bad_request', 'unknown message');
 }
 
 async function onExt(m) {
@@ -295,23 +295,23 @@ async function onExt(m) {
     case 'ext.call':
       return { result: await call(m.action, m.args || {}) };
     case 'ext.status':
-      return { result: await call('raypass.status') };
+      return { result: await call('solcrypt.status') };
     case 'ext.fillTab': {
       const tab = await chrome.tabs.get(m.tabId);
       const t = pickFrame(tab);
       const fill = { type: 'bg.fill', id: m.id };
       if (m.allowInsecure === true) fill.allowInsecure = true; // confirmed in the popup
       const r = await chrome.tabs.sendMessage(tab.id, fill, { frameId: t.frameId }).catch(() => null);
-      if (!r) throw new RaypassError('not_found', 'no login form on this page');
-      if (r.error) throw new RaypassError(r.error.code, r.error.message);
+      if (!r) throw new SolCryptError('not_found', 'no login form on this page');
+      if (r.error) throw new SolCryptError(r.error.code, r.error.message);
       return r;
     }
     case 'ext.fillGenerated': {
       const tab = await chrome.tabs.get(m.tabId);
       const t = pickFrame(tab);
-      if (t.frameId !== 0 && !U.sameSite(t.url, tab.url)) throw new RaypassError('forbidden', 'frame from another site');
+      if (t.frameId !== 0 && !U.sameSite(t.url, tab.url)) throw new SolCryptError('forbidden', 'frame from another site');
       const r = await chrome.tabs.sendMessage(tab.id, { type: 'bg.fillPassword', password: m.password }, { frameId: t.frameId }).catch(() => null);
-      if (!r?.filled) throw new RaypassError('not_found', 'no password field on this page');
+      if (!r?.filled) throw new SolCryptError('not_found', 'no password field on this page');
       return r;
     }
     case 'ext.pendingSave':
@@ -328,11 +328,11 @@ async function onExt(m) {
     case 'ext.ping': {
       const host = await native.call('ping');
       let st = null, err = null;
-      try { st = await call('raypass.status'); } catch (e) { err = errorOf(e); }
+      try { st = await call('solcrypt.status'); } catch (e) { err = errorOf(e); }
       return { host, status: st, error: err };
     }
   }
-  throw new RaypassError('bad_request', 'unknown message');
+  throw new SolCryptError('bad_request', 'unknown message');
 }
 
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
@@ -343,7 +343,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   try {
     if (fromExt) work = onExt(M.ext(m));
     else if (sender.tab && Number.isInteger(sender.frameId)) work = onContent(M.content(m), sender);
-    else throw new RaypassError('forbidden', 'unknown sender');
+    else throw new SolCryptError('forbidden', 'unknown sender');
   } catch (e) {
     reply({ ok: false, error: { code: 'bad_request', message: e.message } });
     return false;

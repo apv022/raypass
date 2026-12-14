@@ -18,7 +18,7 @@ func TestPackExtension(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := map[string][]byte{}
-	for _, n := range []string{"raypass-extension-chrome.zip", "raypass-extension-firefox.zip"} {
+	for _, n := range []string{"solcrypt-extension-chrome.zip", "solcrypt-extension-firefox.zip"} {
 		b, err := os.ReadFile(filepath.Join(out, n))
 		if err != nil {
 			t.Fatal(err)
@@ -55,7 +55,7 @@ func TestPackExtension(t *testing.T) {
 		}
 		return names, m
 	}
-	names, cm := read(first["raypass-extension-chrome.zip"])
+	names, cm := read(first["solcrypt-extension-chrome.zip"])
 	for _, want := range []string{"manifest.json", "background.js", "content.js", "lib/forms.js", "lib/urlmatch.js", "popup/popup.html", "options/options.html", "offscreen/offscreen.html", "icons/icon-128.png"} {
 		if !names[want] {
 			t.Errorf("chrome zip lacks %s", want)
@@ -70,7 +70,7 @@ func TestPackExtension(t *testing.T) {
 		t.Errorf("chrome manifest: %v", cm)
 	}
 
-	_, fm := read(first["raypass-extension-firefox.zip"])
+	_, fm := read(first["solcrypt-extension-firefox.zip"])
 	gecko := asMap(asMap(fm["browser_specific_settings"])["gecko"])
 	if gecko["id"] != geckoID {
 		t.Errorf("gecko id %v", gecko)
@@ -101,12 +101,12 @@ func TestChromeIDMatchesHost(t *testing.T) {
 	if err != nil || id != chromeID {
 		t.Fatalf("%s %v", id, err)
 	}
-	src, err := os.ReadFile("../raypass-native/install.go")
+	src, err := os.ReadFile("../solcrypt-native/install.go")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := regexp.MustCompile(`devChromeID = "([a-p]{32})"`).FindSubmatch(src); got == nil || string(got[1]) != chromeID {
-		t.Fatalf("cmd/raypass-native devChromeID %q, want %s", got, chromeID)
+		t.Fatalf("cmd/solcrypt-native devChromeID %q, want %s", got, chromeID)
 	}
 }
 

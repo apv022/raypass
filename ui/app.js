@@ -1,4 +1,4 @@
-// Raypass web UI: the page's controller. It decides which screen shows (setup, unlock, vault),
+// SolCrypt web UI: the page's controller. It decides which screen shows (setup, unlock, vault),
 // draws the sidebar and the item list, routes (#/view/item), and handles the keyboard and the
 // events stream. Item details, the editor and the tools live in their own modules; core.js holds
 // the state and is the only caller of actions. See core.js for the invariants about secrets.
@@ -299,7 +299,7 @@ function emptyState(v) {
   if (v.kind === 'fav') return html`<sol-icon name="star"></sol-icon><h3>No favourites</h3><p>Star the items you use most and they show up here, and first in every list.</p>`;
   if (v.kind === 'folder') return html`<sol-icon name="folder"></sol-icon><h3>Empty folder</h3>`;
   const t = v.kind === 'type' ? typeOf(v.type) : null;
-  return html`${svg(t ? t.icon : 'raypass', 40, 'empty-ico')}<h3>${t ? `No ${t.plural.toLowerCase()} yet` : 'Your vault is empty'}</h3><p>${t ? `Add your first ${t.label.toLowerCase()}.` : 'Add a login, a card, a note or a wallet, or import from another password manager.'}</p>
+  return html`${svg(t ? t.icon : 'solcrypt', 40, 'empty-ico')}<h3>${t ? `No ${t.plural.toLowerCase()} yet` : 'Your vault is empty'}</h3><p>${t ? `Add your first ${t.label.toLowerCase()}.` : 'Add a login, a card, a note or a wallet, or import from another password manager.'}</p>
     <button type="button" class="primary" data-list="new">${t ? `New ${t.label.toLowerCase()}` : 'New item'}</button>${t ? '' : html` <button type="button" data-list="import">Import…</button>`}`;
 }
 

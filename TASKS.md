@@ -16,6 +16,15 @@ Results on 2026-12-13: make check pass; make extension pass; make browser-test i
 Chromium 158.0.8127.0 (RAYPASS_BROWSER set): PASS 38 extension/test, PASS 43 ui/test, and ui/test
 passed again on two more runs.
 
+## Local beta migration
+
+Source checkpoint d9ba32e. SolCrypt CLI, actions, Android package, extension and native
+host use the new ID. See README for the staged transition. Explicit grant required.
+The disposable LEGACY_PACKAGE round-trip recovered an original record by ID, rejected
+second setup, exercised locked reads, and verified rollback including a new write.
+Java vectors and debug APK built. Physical recovery, Autofill, new consent and trusted
+signer remain gates. Never remove old data. No live installation or release.
+
 ## Full SolCrypt migration (supersedes cosmetic-only rebrand)
 
 New installs and public integration use SolCrypt: repository and Go module `apv022/solcrypt`,

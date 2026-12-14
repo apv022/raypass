@@ -1,10 +1,10 @@
 // URL normalization and matching, mirroring the urlmatch package (design/DESIGN.md "URL
-// matching"). The vault does the authoritative matching in raypass.match and raypass.fill; this
+// matching"). The vault does the authoritative matching in solcrypt.match and solcrypt.fill; this
 // copy decides which frames may be filled (same registrable domain as the top frame) and labels
 // hosts in the UI.
 //
 // A classic script, not a module, so the same file loads as a content script, as an import of
-// the background module, and in the test page. It only adds globalThis.Raypass.url.
+// the background module, and in the test page. It only adds globalThis.SolCrypt.url.
 (function (root) {
   'use strict';
 
@@ -161,6 +161,6 @@
     return p ? p.host : '';
   }
 
-  const ns = root.Raypass || (root.Raypass = {});
+  const ns = root.SolCrypt || (root.SolCrypt = {});
   ns.url = { parse, registrableDomain, equivalent, rank, matches, sameSite, fillable, displayHost };
 })(globalThis);

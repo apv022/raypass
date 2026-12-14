@@ -1,7 +1,7 @@
 // URL matching (design/DESIGN.md "URL matching"), mirrored from the urlmatch package.
 import { test, assert } from './testing.js';
 
-const U = globalThis.Raypass.url;
+const U = globalThis.SolCrypt.url;
 
 test('urlmatch: normalization', () => {
   assert.deepEqual(U.parse('GitHub.com/login'), { scheme: 'https', host: 'github.com', port: '443', special: false });

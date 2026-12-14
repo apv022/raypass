@@ -1,5 +1,5 @@
-// A fake Raypass app behind a fake Sol bridge, for the UI tests in ui/test (app.html). It
-// answers raypass.* action calls the way design/DESIGN.md says (locked → 403 "locked", list rows
+// A fake SolCrypt app behind a fake Sol bridge, for the UI tests in ui/test (app.html). It
+// answers solcrypt.* action calls the way design/DESIGN.md says (locked → 403 "locked", list rows
 // without secrets, get with them), pushes /lockstate like lockstate.go, and records clipboard
 // writes. Everything in it is synthetic: no real vault, no real secrets.
 //
@@ -35,7 +35,7 @@ export function install(win) {
   const VAULT = new Set(['list', 'get', 'totp', 'update', 'trash', 'restore', 'purge', 'health', 'folders', 'add', 'settings']);
 
   function answer(action, a = {}) {
-    const name = action.replace(/^raypass\./, '');
+    const name = action.replace(/^solcrypt\./, '');
     if (name === 'status') return { status: 200, body: status() };
     if (name === 'unlock') {
       if (a.password !== PASSWORD) return err(401, 'unauthorized', 'wrong password');
@@ -82,7 +82,7 @@ export function install(win) {
     if (!u.startsWith('/_sol/')) return realFetch(url, opts);
     if (u !== '/_sol/v1/actions/call') return Promise.resolve(new win.Response('{}', { status: 404 }));
     const body = JSON.parse(opts.body || '{}');
-    const name = body.action.replace(/^raypass\./, '');
+    const name = body.action.replace(/^solcrypt\./, '');
     calls.push(name);
     const out = answer(body.action, body.args || {});
     const deliver = () => new win.Response(JSON.stringify(out.body), { status: out.status, headers: { 'Content-Type': 'application/json' } });

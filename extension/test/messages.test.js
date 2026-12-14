@@ -1,7 +1,7 @@
 // Message validation: what the background accepts from content scripts and from its own pages.
 import { test, assert } from './testing.js';
 
-const M = globalThis.Raypass.msg;
+const M = globalThis.SolCrypt.msg;
 const bad = (fn) => assert.throws(fn);
 
 test('messages: content scripts get only their own operations', () => {
@@ -10,7 +10,7 @@ test('messages: content scripts get only their own operations', () => {
   M.content({ type: 'cs.state', login: true, focused: false });
   M.content({ type: 'cs.submitted', user: 'alice', pass: 'p' });
   M.content({ type: 'cs.saveAnswer', token: 'a'.repeat(32), save: true });
-  bad(() => M.content({ type: 'ext.call', action: 'raypass.get', args: {} }));
+  bad(() => M.content({ type: 'ext.call', action: 'solcrypt.get', args: {} }));
   M.content({ type: 'cs.fill', id: '0123456789abcdef', allowInsecure: true });
   bad(() => M.content({ type: 'cs.fill', id: '0123456789abcdef', allowInsecure: false }));
   bad(() => M.content({ type: 'cs.fill', id: '0123456789abcdef', allowInsecure: 'yes' }));
@@ -30,12 +30,12 @@ test('messages: content scripts get only their own operations', () => {
 
 test('messages: extension pages get the allowlisted actions only', () => {
   for (const a of M.ACTIONS) M.ext({ type: 'ext.call', action: a, args: {} });
-  M.ext({ type: 'ext.call', action: 'raypass.status' });
-  for (const a of ['raypass.export', 'raypass.purge', 'raypass.setup', 'raypass.change_password', 'raypass.import', 'files.list']) {
+  M.ext({ type: 'ext.call', action: 'solcrypt.status' });
+  for (const a of ['solcrypt.export', 'solcrypt.purge', 'solcrypt.setup', 'solcrypt.change_password', 'solcrypt.import', 'files.list']) {
     bad(() => M.ext({ type: 'ext.call', action: a, args: {} }));
   }
-  bad(() => M.ext({ type: 'ext.call', action: 'raypass.get', args: [] }));
-  bad(() => M.ext({ type: 'ext.call', action: 'raypass.get', args: { x: 'y'.repeat(70000) } }));
+  bad(() => M.ext({ type: 'ext.call', action: 'solcrypt.get', args: [] }));
+  bad(() => M.ext({ type: 'ext.call', action: 'solcrypt.get', args: { x: 'y'.repeat(70000) } }));
   M.ext({ type: 'ext.fillTab', tabId: 3, id: '0123456789abcdef' });
   bad(() => M.ext({ type: 'ext.fillTab', tabId: -1, id: '0123456789abcdef' }));
   M.ext({ type: 'ext.fillTab', tabId: 3, id: '0123456789abcdef', allowInsecure: true });

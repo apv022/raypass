@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds build/raypass.apk with no Gradle (like Sol's android/build.sh): aapt2 compile + link,
+# Builds build/solcrypt.apk with no Gradle (like Sol's android/build.sh): aapt2 compile + link,
 # javac, a dexer (D8 if $TC/r8.jar exists, else dx), zipalign, apksigner (a debug key kept in TC).
 #
 #   android/toolchain.sh   once: fetches android.jar (API 34) and dx into TC, checks aapt2/zipalign/apksigner
-#   android/build.sh       build/raypass.apk (debug key)
-#   RELEASE=1 android/build.sh   build/raypass-release.apk signed with RAYPASS_KEYSTORE / RAYPASS_KEY_ALIAS /
+#   android/build.sh       build/solcrypt.apk (debug key)
+#   RELEASE=1 android/build.sh   build/solcrypt-release.apk signed with RAYPASS_KEYSTORE / RAYPASS_KEY_ALIAS /
 #                          RAYPASS_KEYSTORE_PASS (environment only, never argv)
 #
 # Shared with the Go app and packed as raw resources: ../gen/wordlist.txt (passphrases) and
@@ -27,12 +27,12 @@ if [ -n "${RELEASE:-}" ]; then
   for v in RAYPASS_KEYSTORE RAYPASS_KEY_ALIAS RAYPASS_KEYSTORE_PASS; do
     [ -n "${!v:-}" ] || { echo "RELEASE=1 needs $v" >&2; exit 1; }
   done
-  APK=$OUT/raypass-release.apk
+  APK=$OUT/solcrypt-release.apk
 else
-  APK=$OUT/raypass.apk
+  APK=$OUT/solcrypt.apk
   if [ ! -f "$TC/debug.keystore" ]; then
     keytool -genkeypair -keystore "$TC/debug.keystore" -storetype PKCS12 -storepass android -keypass android \
-      -alias raypass-debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Raypass debug build" >/dev/null 2>&1
+      -alias solcrypt-debug -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=SolCrypt debug build" >/dev/null 2>&1
     chmod 600 "$TC/debug.keystore"
   fi
 fi

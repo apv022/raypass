@@ -1,6 +1,6 @@
 // The add and edit forms, one per item type. Values go into inputs through the escaping html``
 // tag; at save the form is read back, compared with the item (lib.js diffItem) and sent as
-// raypass.add or raypass.update. Secrets are never trimmed (DESIGN.md: used as given).
+// solcrypt.add or solcrypt.update. Secrets are never trimmed (DESIGN.md: used as given).
 import { html, render, raw } from '/sol.js';
 import {
   typeOf, TYPE_FIELDS, COMMON_FIELDS, diffItem, addArgs, splitTags, folderTree, cardBrand,

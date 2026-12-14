@@ -10,7 +10,7 @@
 //   username  the first step of a multi-step login (identifier only, no password yet)
 //   totp      a one-time-code step (autocomplete=one-time-code, name heuristics, or split
 //             one-digit boxes)
-// A classic script (see urlmatch.js); it adds globalThis.Raypass.forms.
+// A classic script (see urlmatch.js); it adds globalThis.SolCrypt.forms.
 (function (root) {
   'use strict';
 
@@ -261,6 +261,6 @@
     return /log ?in|sign ?in|sign ?up|continue|next|submit|register|create account|anmelden|connexion|entrar/.test(t);
   }
 
-  const ns = root.Raypass || (root.Raypass = {});
+  const ns = root.SolCrypt || (root.SolCrypt = {});
   ns.forms = { detect, iconFields, setValue, fill, fillCode, resultFor, isSubmitLike, usable, isTotp, isPassword, fieldText };
 })(globalThis);

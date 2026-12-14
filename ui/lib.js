@@ -1,4 +1,4 @@
-// Raypass UI helpers: pure functions with no DOM and no network, so ui/test can check them in a
+// SolCrypt UI helpers: pure functions with no DOM and no network, so ui/test can check them in a
 // real browser. Nothing here keeps state; nothing here logs. Secrets may pass through these
 // functions (strength, character runs) but are never stored or sent anywhere.
 
@@ -342,7 +342,7 @@ const isEmpty = (v) => v === undefined || v === null || v === '' || (Array.isArr
 const same = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
- * The raypass.update patch from an item and its edited copy: only changed fields, a cleared
+ * The solcrypt.update patch from an item and its edited copy: only changed fields, a cleared
  * field as null (the action's way to clear), nothing for fields that were and stay empty.
  */
 export function diffItem(orig, edited, fields) {
@@ -356,7 +356,7 @@ export function diffItem(orig, edited, fields) {
   return patch;
 }
 
-/** The raypass.add arguments for a new item: type, name and every non-empty field. */
+/** The solcrypt.add arguments for a new item: type, name and every non-empty field. */
 export function addArgs(type, edited, fields) {
   const args = { type, name: edited.name };
   for (const f of fields) if (f !== 'name' && !isEmpty(edited[f]) && edited[f] !== false) args[f] = edited[f];
@@ -379,7 +379,7 @@ export function clipDecision({ readable, current, ours, focused }) {
 // ---------- import / export ----------
 
 /**
- * Whether a picked file's bytes must go to raypass.import as base64 (encoding "base64") rather
+ * Whether a picked file's bytes must go to solcrypt.import as base64 (encoding "base64") rather
  * than text: a zip (PK\x03\x04, such as Proton Pass's export), any file with a NUL byte in its
  * first 4 KiB, or bytes that are not UTF-8. Text formats (JSON, CSV) stay text.
  */
@@ -404,7 +404,7 @@ export function importSummary(r) {
   return s;
 }
 
-/** Guesses whether a file the person picked is an encrypted Raypass export (it needs a password). */
+/** Guesses whether a file the person picked is an encrypted SolCrypt export (it needs a password). */
 export function isEncryptedExport(text) {
   try { const j = JSON.parse(text); return !!j && typeof j === 'object' && j.raypass_export === 1 && typeof j.data === 'string'; } catch { return false; }
 }
@@ -412,7 +412,7 @@ export function isEncryptedExport(text) {
 /** A file name for an export when the app gave none. */
 export function exportName(format, now = new Date()) {
   const d = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  return `raypass-${d}${format === 'csv' ? '.csv' : format === 'encrypted' ? '.raypass.json' : '.json'}`;
+  return `solcrypt-${d}${format === 'csv' ? '.csv' : format === 'encrypted' ? '.solcrypt.json' : '.json'}`;
 }
 
 /** The health score's word: 0..100. */

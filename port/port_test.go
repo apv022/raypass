@@ -232,7 +232,7 @@ func fieldsText(it vault.Item) string {
 
 func TestFilename(t *testing.T) {
 	now := time.Date(2026, 11, 24, 0, 0, 0, 0, time.UTC)
-	if Filename("csv", now) != "raypass-export-2026-11-24.csv" || Filename("encrypted", now) != "raypass-export-2026-11-24.encrypted.json" || Filename("json", now) != "raypass-export-2026-11-24.json" {
+	if Filename("csv", now) != "solcrypt-export-2026-11-24.csv" || Filename("encrypted", now) != "solcrypt-export-2026-11-24.encrypted.json" || Filename("json", now) != "solcrypt-export-2026-11-24.json" {
 		t.Fatal("filenames")
 	}
 }

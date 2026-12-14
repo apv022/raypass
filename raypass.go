@@ -1,4 +1,4 @@
-// Package raypass is the Raypass app: a password manager whose vault lives, encrypted, in two
+// Package solcrypt is the SolCrypt app: a password manager whose vault lives, encrypted, in two
 // Sol feeds of the person (design/DESIGN.md).
 //
 // Feed "keys" holds keyrings (the vault key wrapped under the master password), feed "vault"
@@ -14,7 +14,7 @@
 //     forbidden/"locked";
 //   - nothing is logged that came from the vault or from a request body;
 //   - state is rebuilt from the feeds alone; folding is idempotent and order-independent.
-package raypass
+package solcrypt
 
 import (
 	"context"
@@ -22,6 +22,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -36,7 +37,10 @@ import (
 var ManifestJSON []byte
 
 // AppID is the Sol app id.
-const AppID = "raypass"
+const AppID = "solcrypt"
+
+// feedID is part of the signed v1 address.
+const feedID = "raypass"
 
 // Feed names.
 const (
@@ -58,7 +62,7 @@ func (realClock) AfterFunc(d time.Duration, f func()) func() bool {
 	return time.AfterFunc(d, f).Stop
 }
 
-// Config is how a Raypass instance is set up.
+// Config is how a SolCrypt instance is set up.
 type Config struct {
 	// Listener is where the UI and actions are served; nil means sol.Serve (SOL_APP_LISTEN).
 	Listener net.Listener
@@ -74,7 +78,7 @@ type Config struct {
 	MinIter int
 }
 
-// App is one running Raypass instance.
+// App is one running SolCrypt instance.
 type App struct {
 	api      sol.API
 	cfg      Config
@@ -127,11 +131,11 @@ type App struct {
 	handler  http.Handler
 }
 
-// New creates a Raypass instance. Call Start (or Run) to begin.
+// New creates a SolCrypt instance. Call Start (or Run) to begin.
 func New(api sol.API, cfg Config) *App {
 	m, err := sol.ParseManifest(ManifestJSON)
 	if err != nil {
-		panic("raypass: bad embedded app.json: " + err.Error())
+		panic("solcrypt: bad embedded app.json: " + err.Error())
 	}
 	if cfg.Clock == nil {
 		cfg.Clock = realClock{}
@@ -187,16 +191,19 @@ func (a *App) Run(ctx context.Context) error {
 	return err
 }
 
-func (a *App) addr(feed string) string { return sol.Address(a.me, AppID, feed) }
+func (a *App) addr(feed string) string { return sol.Address(a.me, feedID, feed) }
 
 // Start reads both feeds and follows the events stream.
 func (a *App) Start(ctx context.Context) error {
 	if a.started {
-		return errors.New("raypass: already started")
+		return errors.New("solcrypt: already started")
 	}
 	who, err := a.api.WhoAmI(ctx)
 	if err != nil {
 		return err
+	}
+	if who.App.ID != AppID || !slices.Contains(who.App.Scopes, "raypass-v1") {
+		return errors.New("SolCrypt requires explicit Sol v1 vault access")
 	}
 	a.me, a.dev = who.Person.ID, who.Device.ID
 	a.clk = crdt.NewClock(a.dev)
@@ -241,10 +248,10 @@ func (a *App) follow(ctx context.Context, ev <-chan sol.Event) {
 		switch {
 		case e.Type == sol.EventEntry && e.Entry != nil:
 			if err := a.pull(ctx, e.Entry.Feed); err != nil && ctx.Err() == nil {
-				a.logf("raypass: reading %s: %v", e.Entry.Feed, err)
+				a.logf("solcrypt: reading %s: %v", e.Entry.Feed, err)
 			}
 		case e.Type == sol.EventError:
-			a.logf("raypass: events stream ended: %s", e.Err)
+			a.logf("solcrypt: events stream ended: %s", e.Err)
 		}
 	}
 }
@@ -333,7 +340,7 @@ func (a *App) foldLocked() {
 		ops, err := e.Decrypt(a.vk)
 		if err != nil {
 			a.bad++
-			a.logf("raypass: a vault entry did not decrypt; it is kept and counted as orphaned")
+			a.logf("solcrypt: a vault entry did not decrypt; it is kept and counted as orphaned")
 			continue
 		}
 		a.st.Apply(ops)
@@ -344,7 +351,7 @@ func (a *App) foldLocked() {
 // fresh folds whatever the events stream has not delivered yet.
 func (a *App) fresh(ctx context.Context) error {
 	if a.clk == nil {
-		return sol.Errorf("unavailable", "Raypass has not started")
+		return sol.Errorf("unavailable", "SolCrypt has not started")
 	}
 	return a.sync(ctx)
 }
@@ -467,7 +474,7 @@ func (a *App) touch() {
 		}
 		a.mu.Unlock()
 		if fired {
-			a.logf("raypass: auto-locked after %d minutes without use", minutes)
+			a.logf("solcrypt: auto-locked after %d minutes without use", minutes)
 		}
 	})
 }

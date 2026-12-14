@@ -1,8 +1,26 @@
 # SolCrypt
 
-SolCrypt is the new display name for Raypass. Existing installs, vaults, and integrations keep the `raypass` app ID, CLI and action namespace, and Android package `app.raypass`. No data migration is required for this branding change.
+SolCrypt replaces Raypass. This candidate requires Sol with the explicit
+`raypass-v1` grant. Its new `solcrypt.*` actions still operate on the original
+signed keys and vault feeds. IDs, clocks, deletions and encrypted backups stay intact.
+No feed copying or automatic permission transfer occurs.
 
-Raypass is a password manager built as a [Sol](https://github.com/apv022/sol) app. It keeps your
+Before switching, drain every old device's queued changes, verify the password and
+restore an encrypted backup in isolation. Keep old packages, data and signer. Stop
+all writers. Remove only the old Sol registration, then install SolCrypt or connect
+the fresh app.solcrypt Android package. Approve the existing-vault scope and each
+required action explicitly. Unlock and compare known items and trash before writing.
+If setup appears unexpectedly, stop and check identity and sync. Roll back by removing
+the new registration and reauthorizing the old app against those same feeds.
+Keep the original APK installed until recovery is verified. Re-enable Autofill and
+biometrics separately. Install the new native host before enabling the upgraded
+extension. Browser extension IDs are unchanged. The old host remains available to
+the old extension for rollback and cannot invoke the new namespace.
+
+Test both directions with LEGACY_PACKAGE pointing to a disposable legacy app package
+and SOL_BIN pointing to the candidate daemon via make raygent-roundtrip.
+
+SolCrypt is a password manager built as a [Sol](https://github.com/apv022/sol) app. It keeps your
 logins, secure notes, cards, identities and crypto wallets in a vault that is encrypted on your
 own devices and synced between them by Sol. Sol stores and carries only ciphertext. Autofill
 comes from a browser extension (Chrome family and Firefox) and an Android app, and every
@@ -25,8 +43,8 @@ The contract (crypto format, item model, actions, extension and Android protocol
 - **Health report**: weak, reused and old passwords, with a score.
 - **Import and export**: imports from Bitwarden (JSON and CSV), Chrome, Edge and Brave,
   Firefox, 1Password, KeePass and KeePassXC, LastPass, Proton Pass (the export zip or CSV),
-  and Raypass's own formats. Exports to
-  Raypass JSON, CSV (Bitwarden layout) and a password-protected encrypted file. Exact
+  and SolCrypt's own formats. Exports to
+  SolCrypt JSON, CSV (Bitwarden layout) and a password-protected encrypted file. Exact
   duplicates are skipped on import.
 - **Sync**: two Sol feeds (`keys` and `vault`) hold CRDT operations, so edits made on several
   devices merge, including edits made offline. Changes are pushed over Sol's events stream;
@@ -37,7 +55,7 @@ The contract (crypto format, item model, actions, extension and Android protocol
 - **Autofill**: a browser extension with inline field icons, a popup, a save-login bar and
   Ctrl+Shift+L, and an Android `AutofillService` that works in apps and browsers.
 - **Agent first**: every operation is an action in [app.json](app.json), reachable through
-  `sol do raypass.* --json` with `--dry-run` and generated `--help`.
+  `sol do solcrypt.* --json` with `--dry-run` and generated `--help`.
 
 ## Security model in brief
 
@@ -45,11 +63,11 @@ The contract (crypto format, item model, actions, extension and Android protocol
   from your master password by PBKDF2-HMAC-SHA256 (600 000 rounds). Items are encrypted with
   AES-256-GCM. Sol's daemon, its replication and every device's disk hold only ciphertext,
   salts and nonces.
-- **The key lives only in an unlocked Raypass process** (the desktop app or the Android app).
+- **The key lives only in an unlocked SolCrypt process** (the desktop app or the Android app).
   Locking, auto-lock and exit wipe the key and drop every decrypted value.
 - **A copied disk is not enough.** To read it, an attacker has to guess your master password
   through PBKDF2. After 5 wrong guesses in a row, each further try waits longer.
-- **Only you can call Raypass.** Every action requires a call from your own devices
+- **Only you can call SolCrypt.** Every action requires a call from your own devices
   (`Sol-Self`); your Sol contacts can never call any of them. An agent (a Sol agent key) must
   get your approval for each action that reveals a secret or changes the vault.
 - **Autofill is careful.** It fills only pages whose registrable domain matches a saved URL,
@@ -66,39 +84,39 @@ The threat model is spelled out in [design/DESIGN.md](design/DESIGN.md).
 Prebuilt binaries are on the [Releases page](https://github.com/apv022/solcrypt/releases): the
 desktop app and native host for Linux, macOS and Windows (amd64 and arm64), the browser extension
 for Chrome-family browsers and Firefox, the Android APK, and `SHA256SUMS`. Unpack the archive for
-your platform and follow its `INSTALL.txt` (`sol app install raypass-app`, then
-`raypass-native install` for the extension).
+your platform and follow its `INSTALL.txt` (`sol app install solcrypt-app`, then
+`solcrypt-native install` for the extension).
 
 Releases are built by `.github/workflows/release.yml` when a `vX.Y.Z` tag is pushed, or when it is run by hand from the Actions tab with a tag name (a tag with a
 `-suffix` is published as a pre-release); `scripts/release.sh 0.1.0` builds the same files into
 `dist/` locally. To sign the APK with a stable key, set the repository secrets
 `RAYPASS_KEYSTORE_B64` (base64 of a PKCS12 keystore), `RAYPASS_KEY_ALIAS` and
-`RAYPASS_KEYSTORE_PASS`. Sol binds Raypass to the APK's signing certificate, so keep that key.
+`RAYPASS_KEYSTORE_PASS`. Sol binds SolCrypt to the APK's signing certificate, so keep that key.
 
 ## Build and install on a desktop
 
 You need Go 1.26 or later and Sol running on the machine.
 
 ```sh
-make package                      # build/raypass-app/: app.json, the raypass binary, icon.svg
-sol app install build/raypass-app
+make package                      # build/solcrypt-app/: app.json, the solcrypt binary, icon.svg
+sol app install build/solcrypt-app
 ```
 
-Then open `http://raypass.localhost:7777/` (or Raypass on Sol's home screen) and choose a master
-password. Install Raypass the same way on each of your computers; each one unlocks with the same
+Then open `http://solcrypt.localhost:7777/` (or SolCrypt on Sol's home screen) and choose a master
+password. Install SolCrypt the same way on each of your computers; each one unlocks with the same
 master password once Sol has synced the `keys` feed. To build for another platform, set
-`GOOS`/`GOARCH`: `GOOS=windows make package` names the binary `raypass.exe` and points
+`GOOS`/`GOARCH`: `GOOS=windows make package` names the binary `solcrypt.exe` and points
 `app.json`'s `exec` at it.
 
 ## Browser extension
 
-The extension holds no keys and no secrets. A native messaging host, `raypass-native`, runs
-`sol do raypass.<action>` as you, so Sol's own sign-in is the gate.
+The extension holds no keys and no secrets. A native messaging host, `solcrypt-native`, runs
+`sol do solcrypt.<action>` as you, so Sol's own sign-in is the gate.
 
 ```sh
-make build                        # bin/raypass and bin/raypass-native
-bin/raypass-native install        # registers the host with Chrome, Chromium, Brave, Edge, Vivaldi, Firefox
-make extension                    # build/raypass-extension-{chrome,firefox}.zip
+make build                        # bin/solcrypt and bin/solcrypt-native
+bin/solcrypt-native install        # registers the host with Chrome, Chromium, Brave, Edge, Vivaldi, Firefox
+make extension                    # build/solcrypt-extension-{chrome,firefox}.zip
 ```
 
 To load it in a Chrome-family browser, open `chrome://extensions`, turn on Developer mode,
@@ -108,33 +126,33 @@ the code follows, see [extension/README.md](extension/README.md).
 
 ## Android
 
-Raypass for Android ([android/README.md](android/README.md)) is a separate APK that connects
+SolCrypt for Android ([android/README.md](android/README.md)) is a separate APK that connects
 to Sol on the phone and does the same crypto in Java. It is built without Gradle:
 
 ```sh
-android/toolchain.sh              # once: android.jar (API 34) and the dexer into ~/raypass-mobile/.toolchain
-android/build.sh                  # android/build/raypass.apk, signed with a debug key
-adb install -r android/build/raypass.apk
+android/toolchain.sh              # once: android.jar (API 34) and the dexer into ~/solcrypt-mobile/.toolchain
+android/build.sh                  # android/build/solcrypt.apk, signed with a debug key
+adb install -r android/build/solcrypt.apk
 ```
 
-1. **Connect to Sol.** Install and set up Sol on the phone, open Raypass, tap **Connect to
+1. **Connect to Sol.** Install and set up Sol on the phone, open SolCrypt, tap **Connect to
    Sol** and allow it in Sol.
-2. **Unlock or create a vault.** Raypass reads your `keys` feed first. If you already have a
+2. **Unlock or create a vault.** SolCrypt reads your `keys` feed first. If you already have a
    vault, unlock it with your master password. Biometric unlock can be turned on in Settings.
-3. **Turn on autofill.** In Raypass's Settings, tap **Use Raypass for autofill**, or go to the
-   system's *Passwords & accounts* → *Autofill service* and choose **Raypass**.
+3. **Turn on autofill.** In SolCrypt's Settings, tap **Use SolCrypt for autofill**, or go to the
+   system's *Passwords & accounts* → *Autofill service* and choose **SolCrypt**.
 
 ## Importing from other managers
 
-Export from your old manager, then in Raypass open **Settings → Import**, leave **From** on
+Export from your old manager, then in SolCrypt open **Settings → Import**, leave **From** on
 *Detect automatically* (or pick the manager) and choose the file.
 
 **Proton Pass**: in Proton Pass open **Settings → Export**, choose **JSON** (a `.zip`, keeps
-extra fields, folders and favourites) or **CSV**, and turn **encryption off** (Raypass can't
-read PGP-encrypted exports). Enter your Proton password when asked and save the file. In Raypass,
+extra fields, folders and favourites) or **CSV**, and turn **encryption off** (SolCrypt can't
+read PGP-encrypted exports). Enter your Proton password when asked and save the file. In SolCrypt,
 **Settings → Import → Choose file…** and pick the `.zip` or `.csv` as it is (no need to unzip).
 Aliases come in as logins with the alias address; passkeys and items in Proton's trash are not
-imported, and Raypass tells you how many.
+imported, and SolCrypt tells you how many.
 
 - **Bitwarden**: Tools → Export vault → `.json` or `.csv` (not the encrypted JSON).
 - **Chrome, Brave, Edge**: Settings → Passwords (Password Manager) → Export passwords (`.csv`).
@@ -151,20 +169,20 @@ system trash) once the import is done.
 Every operation is a Sol action:
 
 ```sh
-sol do raypass.status
-sol do raypass.unlock --args -                        # then type {"password": "…"} on stdin
-sol do raypass.add --type login --name GitHub --user octo --pass 'S3cret!' --urls https://github.com
-sol do raypass.add --args '{"type":"note","name":"Wi-Fi","notes":"…"}'
-sol do raypass.list --args '{"query": "github"}'
-sol do raypass.get --id 3fa91c20d4e5f601 --json
-sol do raypass.totp --id 3fa91c20d4e5f601
-sol do raypass.match --url https://github.com/login
-sol do raypass.generate --mode words --words 6
-sol do raypass.import --args '{"data": "…file contents…"}'
-base64 -w0 export.zip | jq -Rs '{data: ., encoding: "base64"}' | sol do raypass.import --args -
-sol do raypass.export --format encrypted --password '…'
-sol do raypass.purge --all_trash --dry-run            # what would go, changing nothing
-sol do --help raypass                                 # every action and its arguments
+sol do solcrypt.status
+sol do solcrypt.unlock --args -                        # then type {"password": "…"} on stdin
+sol do solcrypt.add --type login --name GitHub --user octo --pass 'S3cret!' --urls https://github.com
+sol do solcrypt.add --args '{"type":"note","name":"Wi-Fi","notes":"…"}'
+sol do solcrypt.list --args '{"query": "github"}'
+sol do solcrypt.get --id 3fa91c20d4e5f601 --json
+sol do solcrypt.totp --id 3fa91c20d4e5f601
+sol do solcrypt.match --url https://github.com/login
+sol do solcrypt.generate --mode words --words 6
+sol do solcrypt.import --args '{"data": "…file contents…"}'
+base64 -w0 export.zip | jq -Rs '{data: ., encoding: "base64"}' | sol do solcrypt.import --args -
+sol do solcrypt.export --format encrypted --password '…'
+sol do solcrypt.purge --all_trash --dry-run            # what would go, changing nothing
+sol do --help solcrypt                                 # every action and its arguments
 ```
 
 Pass secrets with `--args -` on stdin rather than in argv, where other local users can see
@@ -179,12 +197,12 @@ make dev           # the web UI on an in-memory Sol: http://127.0.0.1:8791/ and 
 
 Layout: `vault/` (crypto, keyring, item model, CRDT fold), `totp/`, `gen/` (generator and
 `gen/wordlist.txt`), `urlmatch/` (URL matching and `suffixes.txt`), `port/` (import and
-export), the app itself at the root (`raypass.go`, `actions.go`, `lockstate.go`, `serve.go`,
+export), the app itself at the root (`solcrypt.go`, `actions.go`, `lockstate.go`, `serve.go`,
 `app.json`), `ui/` (the web UI: plain JS modules, no build step), `cmd/` (binaries),
 `extension/`, `android/`.
 
 `gen/wordlist.txt` should be the [EFF large word list](https://www.eff.org/dice). If it starts
-with a `# Raypass FALLBACK` comment, it is a generated stand-in of the same size and entropy
+with a `# SolCrypt FALLBACK` comment, it is a generated stand-in of the same size and entropy
 per word; `make wordlist` downloads and checks the real one.
 
 ## Testing
@@ -210,8 +228,8 @@ behind a proxy like Sol's.
 - **Android not yet run on a device.** The Android app compiles and its core passes the
   shared tests on the JDK, but it has not been run on a phone yet.
 - **Windows uses a TCP socket.** On Windows, Sol serves apps on a loopback TCP port instead
-  of a Unix socket. Another local process that finds the port can talk to Raypass directly,
-  without going through Sol's sign-in. This is Sol's design on Windows, not Raypass's.
+  of a Unix socket. Another local process that finds the port can talk to SolCrypt directly,
+  without going through Sol's sign-in. This is Sol's design on Windows, not SolCrypt's.
 - **Agent approvals need Sol v0.2.0-beta.3 or later to keep secrets off disk.** `app.json` marks
   every password, seed, key, card number, note and custom field argument `"secret": true`, and
   every action that returns a secret `output_secret`. Sol v0.2.0-beta.3 and later (apv022/sol#4)
@@ -227,8 +245,8 @@ behind a proxy like Sol's.
   because Android browsers do not reliably report the scheme to autofill.
 - **Two vaults set up offline need recovering.** If two devices each set up a vault before
   they ever synced, the earlier vault wins. The other vault's items are kept but cannot be
-  read with the winner's key. `raypass.status` lists them in `orphaned_keyrings`;
-  `raypass.recover` (or Settings → *Recover items from another vault*) copies them in with the
+  read with the winner's key. `solcrypt.status` lists them in `orphaned_keyrings`;
+  `solcrypt.recover` (or Settings → *Recover items from another vault*) copies them in with the
   other vault's master password.
 - **Old ciphertext stays readable with the old password.** Changing the master password
   re-wraps the vault key but does not re-encrypt history. Someone who knew the old password

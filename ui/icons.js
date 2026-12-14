@@ -1,12 +1,11 @@
-// Raypass glyphs the kit lacks, drawn like the kit's (24px grid, 1.75px round strokes, no fills).
+// SolCrypt glyphs the kit lacks, drawn like the kit's (24px grid, 1.75px round strokes, no fills).
 // icon(name) gives the markup for html``: ours as an inline <svg class="ico">, anything else as
 // the kit's <sol-icon>. Paths are constants written here, never data.
 import { raw, html } from '/sol.js';
 
 /** Our glyphs: name → SVG path "d" strings. */
 export const PATHS = {
-  // a key whose bow is a small sun: the Raypass mark
-  raypass: ['M8.5 8.8a3.2 3.2 0 100 6.4 3.2 3.2 0 000-6.4z', 'M11.7 12H21', 'M17.6 12v2.8', 'M20.4 12v2.2', 'M8.5 7V5.4', 'M8.5 17v1.6', 'M3.5 12H1.9', 'M5 8.5l-1.1-1.1', 'M5 15.5l-1.1 1.1', 'M12 8.5l1.1-1.1', 'M12 15.5l1.1 1.1'],
+  solcrypt: ['M12 2a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9', 'M12 11v11h4', 'M12 18h3'],
   key: ['M8 9.2a3.8 3.8 0 100 7.6 3.8 3.8 0 000-7.6z', 'M11.6 11.6l7.9-7.1', 'M16.6 7.1l2.4 2.4', 'M14.4 9.1l1.9 1.9'],
   note: ['M7 3.5h10A1.5 1.5 0 0118.5 5v14a1.5 1.5 0 01-1.5 1.5H7A1.5 1.5 0 015.5 19V5A1.5 1.5 0 017 3.5z', 'M9 8h6', 'M9 11.5h6', 'M9 15h3.5'],
   card: ['M4.5 5.5h15A1.5 1.5 0 0121 7v10a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 17V7a1.5 1.5 0 011.5-1.5z', 'M3 9.5h18', 'M6.5 14.5h4'],

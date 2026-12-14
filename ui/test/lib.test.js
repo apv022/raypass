@@ -163,8 +163,8 @@ test('import and export helpers', () => {
   assert.ok(!L.isEncryptedExport('{"items":[]}'));
   assert.ok(!L.isEncryptedExport('name,url'));
   const d = new Date(2026, 10, 4);
-  assert.equal(L.exportName('csv', d), 'raypass-2026-11-04.csv');
-  assert.equal(L.exportName('encrypted', d), 'raypass-2026-11-04.raypass.json');
+  assert.equal(L.exportName('csv', d), 'solcrypt-2026-11-04.csv');
+  assert.equal(L.exportName('encrypted', d), 'solcrypt-2026-11-04.solcrypt.json');
   assert.equal(L.healthLabel(95), 'Excellent');
   assert.equal(L.healthLabel(10), 'Needs attention');
 });

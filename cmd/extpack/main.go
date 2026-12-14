@@ -1,7 +1,7 @@
 // Command extpack packs the browser extension (extension/) into the two zips the browsers take:
 //
-//	build/raypass-extension-chrome.zip    Chrome, Chromium, Brave, Edge, Vivaldi
-//	build/raypass-extension-firefox.zip   Firefox (128+)
+//	build/solcrypt-extension-chrome.zip    Chrome, Chromium, Brave, Edge, Vivaldi
+//	build/solcrypt-extension-firefox.zip   Firefox (128+)
 //
 // There is no build step: the zips hold the source files as they are. Only the manifest
 // differs. extension/manifest.json is the Chrome one (so the folder loads unpacked as is), and
@@ -34,7 +34,7 @@ import (
 	"time"
 )
 
-// chromeID is the extension ID that the manifest's "key" yields; cmd/raypass-native allows it
+// chromeID is the extension ID that the manifest's "key" yields; cmd/solcrypt-native allows it
 // by default.
 const chromeID = "nophamhaahdfdhocbagichcklnlnngdi"
 
@@ -88,8 +88,8 @@ func pack(src, out string) error {
 		name     string
 		manifest []byte
 	}{
-		{"raypass-extension-chrome.zip", raw},
-		{"raypass-extension-firefox.zip", ff},
+		{"solcrypt-extension-chrome.zip", raw},
+		{"solcrypt-extension-firefox.zip", ff},
 	} {
 		b, err := zipTree(src, files, z.manifest)
 		if err != nil {
@@ -226,7 +226,7 @@ func firefoxManifest(chrome map[string]any) ([]byte, error) {
 	m["browser_specific_settings"] = map[string]any{
 		"gecko": map[string]any{
 			"id": geckoID, "strict_min_version": firefoxMin,
-			// addons.mozilla.org requires the declaration; Raypass collects nothing.
+			// addons.mozilla.org requires the declaration; SolCrypt collects nothing.
 			"data_collection_permissions": map[string]any{"required": []any{"none"}},
 		},
 	}

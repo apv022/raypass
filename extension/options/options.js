@@ -1,11 +1,11 @@
 // The options page: how to install the native host (with this browser's own extension ID in the
-// command) and a connection test that walks the whole path: extension, host, sol, Raypass.
+// command) and a connection test that walks the whole path: extension, host, sol, SolCrypt.
 const $ = (id) => document.getElementById(id);
 const firefox = chrome.runtime.getURL('').startsWith('moz-extension:');
 
 $('cmd').textContent = firefox
-  ? 'raypass-native install'
-  : `raypass-native install --extension-id ${chrome.runtime.id}`;
+  ? 'solcrypt-native install'
+  : `solcrypt-native install --extension-id ${chrome.runtime.id}`;
 
 function setStatus(kind, text) {
   $('dot').className = 'dot ' + kind;
@@ -41,4 +41,4 @@ async function test() {
 }
 
 $('test').addEventListener('click', test);
-$('web').addEventListener('click', () => chrome.tabs.create({ url: 'http://raypass.localhost:7777/' }));
+$('web').addEventListener('click', () => chrome.tabs.create({ url: 'http://solcrypt.localhost:7777/' }));

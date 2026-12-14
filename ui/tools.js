@@ -1,5 +1,5 @@
 // The generator, health report and settings screens. Each control calls an action
-// (raypass.generate, health, settings, change_password, import, export, lock); the generator's
+// (solcrypt.generate, health, settings, change_password, import, export, lock); the generator's
 // options are a UI preference kept in localStorage, its output is kept only in memory.
 import { html, render, raw } from '/sol.js';
 import { healthLabel, durationLabel, isEncryptedExport, isBinaryImport, bytesToBase64, importSummary, exportName, typeOf, scoreOf } from '/lib.js';
@@ -255,7 +255,7 @@ async function doImport(file) {
   } catch (e) { fail(e); }
 }
 
-/** raypass.recover: the orphaned vault's items into this one, with that vault's password. */
+/** solcrypt.recover: the orphaned vault's items into this one, with that vault's password. */
 async function doRecover() {
   const pw = await askPassword('Recover items from another vault',
     'Enter the master password of the other vault: the one set up on another device while it was offline.', 'Recover');

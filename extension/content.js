@@ -1,4 +1,4 @@
-// Raypass content script: finds login forms, puts a small Raypass icon in their fields, fills
+// SolCrypt content script: finds login forms, puts a small SolCrypt icon in their fields, fills
 // them on request, and notices submitted logins so the background can offer to save them.
 //
 // Runs in the extension's isolated world in every frame. Everything it draws lives in one
@@ -11,7 +11,7 @@
   if (globalThis.__raypassContent) return; // injected twice (e.g. after an extension reload)
   globalThis.__raypassContent = true;
 
-  const F = globalThis.Raypass.forms;
+  const F = globalThis.SolCrypt.forms;
   const TOP = window === window.top;
 
   // ---- messaging ----------------------------------------------------------------------------

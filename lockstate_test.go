@@ -1,4 +1,4 @@
-package raypass
+package solcrypt
 
 import (
 	"bufio"
@@ -113,13 +113,13 @@ func TestLockStateStream(t *testing.T) {
 	s := openLockStream(t, front.URL)
 	wantState(t, s.event(t), true, 0) // no vault yet
 
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
 	wantState(t, s.event(t), false, 15*60)
 
 	// Use moves the deadline: a new event. Looking (status) does not.
 	e.clk.advance(time.Minute)
-	call(t, e.a1, "raypass.status", nil)
-	call(t, e.a1, "raypass.list", nil)
+	call(t, e.a1, "solcrypt.status", nil)
+	call(t, e.a1, "solcrypt.list", nil)
 	wantState(t, s.event(t), false, 15*60)
 
 	// Auto-lock reaches the page at once, with no request from it.
@@ -127,11 +127,11 @@ func TestLockStateStream(t *testing.T) {
 	wantState(t, s.event(t), true, 0)
 
 	// Unlocked by another client (the extension, sol do): the page hears that too.
-	call(t, e.a1, "raypass.unlock", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.unlock", map[string]any{"password": pw})
 	wantState(t, s.event(t), false, 15*60)
-	call(t, e.a1, "raypass.settings", map[string]any{"auto_lock": 0})
+	call(t, e.a1, "solcrypt.settings", map[string]any{"auto_lock": 0})
 	wantState(t, s.event(t), false, 0)
-	call(t, e.a1, "raypass.lock", nil)
+	call(t, e.a1, "solcrypt.lock", nil)
 	wantState(t, s.event(t), true, 0)
 
 	// A second stream starts with the current state.

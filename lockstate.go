@@ -1,4 +1,4 @@
-package raypass
+package solcrypt
 
 import (
 	"encoding/json"
@@ -65,7 +65,7 @@ func (a *App) lockSnap() lockSnapshot {
 // serveLockState is GET /lockstate.
 func (a *App) serveLockState(w http.ResponseWriter, r *http.Request) {
 	if !sol.CallerOf(r).Self {
-		sol.WriteError(w, sol.Errorf("forbidden", "Raypass answers only my own devices and agents"))
+		sol.WriteError(w, sol.Errorf("forbidden", "SolCrypt answers only my own devices and agents"))
 		return
 	}
 	fl, ok := w.(http.Flusher)

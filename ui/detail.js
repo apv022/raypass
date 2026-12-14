@@ -68,7 +68,7 @@ const rowOf = (id) => state.rows.find((r) => r.id === id) || state.trash.find((r
 
 let loadSeq = 0;
 /**
- * Loads the selected item with raypass.get and repaints. Stale answers are dropped: a newer
+ * Loads the selected item with solcrypt.get and repaints. Stale answers are dropped: a newer
  * load, another selection, or a lock or vault switch since the call (the session guard).
  */
 export async function loadItem(id, { quiet = false } = {}) {
@@ -96,8 +96,8 @@ export function drawDetail() {
   if (!id || !row) {
     stopTotp();
     const n = state.rows.length;
-    render(root, n ? html`<div class="d-empty">${svg('raypass', 56)}<h2>Select an item</h2><p>${n === 1 ? '1 item' : n + ' items'} in your vault. Press / to search.</p></div>`
-      : html`<div class="d-empty quiet">${svg('raypass', 64)}</div>`);
+    render(root, n ? html`<div class="d-empty">${svg('solcrypt', 56)}<h2>Select an item</h2><p>${n === 1 ? '1 item' : n + ' items'} in your vault. Press / to search.</p></div>`
+      : html`<div class="d-empty quiet">${svg('solcrypt', 64)}</div>`);
     return;
   }
   const t = typeOf(row.type);
@@ -349,7 +349,7 @@ export async function purgeItems(ids) {
 
 /**
  * Copies a field of item `id` for its menu. The selected item's loaded values are used as they
- * are; another row's are fetched (raypass.get / raypass.totp, as the row menu always did) and
+ * are; another row's are fetched (solcrypt.get / solcrypt.totp, as the row menu always did) and
  * copied only if the session is still the one the menu was opened in and the item still
  * exists, so a lock or a vault switch while the answer is on its way copies nothing.
  */

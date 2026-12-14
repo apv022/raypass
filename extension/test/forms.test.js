@@ -1,7 +1,7 @@
 // The login form detector and the filler, against the fixture page forms.html.
 import { test, assert } from './testing.js';
 
-const F = globalThis.Raypass.forms;
+const F = globalThis.SolCrypt.forms;
 
 const frame = document.createElement('iframe');
 frame.src = 'forms.html';

@@ -1,6 +1,6 @@
-// Raypass UI core: the one place that calls actions, holds state, copies to the clipboard and
+// SolCrypt UI core: the one place that calls actions, holds state, copies to the clipboard and
 // locks. Invariants:
-//  - every operation is a raypass.* action through sol.js (no other network);
+//  - every operation is a solcrypt.* action through sol.js (no other network);
 //  - secrets (a revealed item, an edit draft, a generated password) live only in `state` in
 //    memory and in the DOM while shown; wipe() drops all of them, and it runs on every lock,
 //    including the `locked` error from any call;
@@ -17,18 +17,18 @@ import { watchLockState } from '/lockwatch.js';
 
 /** The UI state. `rows`/`trash` are list rows (no secrets); `item` is a revealed item. */
 export const state = {
-  status: null,          // raypass.status output
-  rows: [],              // raypass.list (not trashed)
-  trash: [],             // raypass.list {trash: true}
+  status: null,          // solcrypt.status output
+  rows: [],              // solcrypt.list (not trashed)
+  trash: [],             // solcrypt.list {trash: true}
   view: { kind: 'all' }, // all | fav | type | folder | trash | generator | health | settings
   query: '',
   sel: null,             // selected item id (single selection: at most one item)
-  item: null,            // the selected item, from raypass.get (secrets)
+  item: null,            // the selected item, from solcrypt.get (secrets)
   reveal: new Set(),     // revealed field keys of the selected item
   edit: null,            // {id|null, type, draft} while editing or adding
   totp: null,            // {id, code, period, remaining, digits, at}
   gen: null,             // last generated password {password, entropy_bits}
-  health: null,          // raypass.health output
+  health: null,          // solcrypt.health output
   loaded: false,
 };
 
@@ -52,12 +52,12 @@ export const prefs = {
 // ---------- actions ----------
 
 /**
- * Calls raypass.<name>. A `locked` answer wipes every secret and shows the unlock screen, then
+ * Calls solcrypt.<name>. A `locked` answer wipes every secret and shows the unlock screen, then
  * rethrows (callers usually ignore it: the screen already says what happened).
  */
 export async function rp(name, args) {
   try {
-    const out = await call('raypass.' + name, args === undefined ? {} : args);
+    const out = await call('solcrypt.' + name, args === undefined ? {} : args);
     if (name === 'status') state.status = out;
     else if (name === 'settings' && state.status && out) state.status = { ...state.status, ...out };
     return out;
@@ -100,10 +100,10 @@ export function wipe() {
   for (const id of ['detail', 'tool', 'rows']) { const n = document.getElementById(id); if (n) n.replaceChildren(); }
 }
 
-/** Locks the vault now (raypass.lock), then shows the unlock screen. */
+/** Locks the vault now (solcrypt.lock), then shows the unlock screen. */
 export async function lockNow() {
   wipe();
-  try { await call('raypass.lock', {}); } catch { /* locked or unreachable: either way we are locked here */ }
+  try { await call('solcrypt.lock', {}); } catch { /* locked or unreachable: either way we are locked here */ }
   hooks.locked();
 }
 

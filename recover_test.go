@@ -1,4 +1,4 @@
-package raypass
+package solcrypt
 
 import (
 	"context"
@@ -53,7 +53,7 @@ func (p *partitioned) heal(t *testing.T) {
 	from := p.laptop.api
 	to := p.laptopInMain.Client(AppID)
 	for _, feed := range []string{FeedKeys, FeedVault} {
-		es, err := from.Read(ctx, sol.Address(p.laptop.me, AppID, feed), 1, 5000)
+		es, err := from.Read(ctx, sol.Address(p.laptop.me, feedID, feed), 1, 5000)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -68,7 +68,7 @@ func (p *partitioned) heal(t *testing.T) {
 func names(t *testing.T, a *App) []string {
 	t.Helper()
 	var out []string
-	for _, r := range call(t, a, "raypass.list", nil).arr(t) {
+	for _, r := range call(t, a, "solcrypt.list", nil).arr(t) {
 		out = append(out, r["name"].(string))
 	}
 	sort.Strings(out)
@@ -76,25 +76,25 @@ func names(t *testing.T, a *App) []string {
 }
 
 // Two devices set up a vault each while offline; once they meet, the earlier vault wins and
-// the other's items are orphaned until raypass.recover brings them in with its password.
+// the other's items are orphaned until solcrypt.recover brings them in with its password.
 func TestRecoverOrphanedVault(t *testing.T) {
 	p := newPartitioned(t)
 	const pw2 = "the laptop's own password"
-	call(t, p.phone, "raypass.setup", map[string]any{"password": pw})
-	call(t, p.phone, "raypass.add", map[string]any{"type": "login", "name": "Shared", "user": "me", "pass": "same", "urls": []string{"https://shared.example"}})
+	call(t, p.phone, "solcrypt.setup", map[string]any{"password": pw})
+	call(t, p.phone, "solcrypt.add", map[string]any{"type": "login", "name": "Shared", "user": "me", "pass": "same", "urls": []string{"https://shared.example"}})
 	p.clk.advance(time.Second) // the laptop's vault is the later one
-	call(t, p.laptop, "raypass.setup", map[string]any{"password": pw2})
-	call(t, p.laptop, "raypass.add", map[string]any{"type": "login", "name": "Shared", "user": "me", "pass": "same", "urls": []string{"https://shared.example"}})
-	call(t, p.laptop, "raypass.add", map[string]any{"type": "login", "name": "Laptop login", "user": "lap", "pass": "lap-pass", "urls": []string{"https://laptop.example"},
+	call(t, p.laptop, "solcrypt.setup", map[string]any{"password": pw2})
+	call(t, p.laptop, "solcrypt.add", map[string]any{"type": "login", "name": "Shared", "user": "me", "pass": "same", "urls": []string{"https://shared.example"}})
+	call(t, p.laptop, "solcrypt.add", map[string]any{"type": "login", "name": "Laptop login", "user": "lap", "pass": "lap-pass", "urls": []string{"https://laptop.example"},
 		"totp": "otpauth://totp/x?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "folder": "Work", "fav": true, "tags": []string{"t"}})
-	call(t, p.laptop, "raypass.add", map[string]any{"type": "note", "name": "Laptop note", "notes": "n"})
-	gone := call(t, p.laptop, "raypass.add", map[string]any{"type": "note", "name": "Trashed there"}).obj(t)["id"]
-	call(t, p.laptop, "raypass.trash", map[string]any{"ids": []any{gone}})
-	call(t, p.laptop, "raypass.update", map[string]any{"id": call(t, p.laptop, "raypass.list", map[string]any{"query": "Laptop login"}).arr(t)[0]["id"], "pass": "lap-pass-2"})
+	call(t, p.laptop, "solcrypt.add", map[string]any{"type": "note", "name": "Laptop note", "notes": "n"})
+	gone := call(t, p.laptop, "solcrypt.add", map[string]any{"type": "note", "name": "Trashed there"}).obj(t)["id"]
+	call(t, p.laptop, "solcrypt.trash", map[string]any{"ids": []any{gone}})
+	call(t, p.laptop, "solcrypt.update", map[string]any{"id": call(t, p.laptop, "solcrypt.list", map[string]any{"query": "Laptop login"}).arr(t)[0]["id"], "pass": "lap-pass-2"})
 	laptopKid := p.laptop.keyring().Current.ID
 
 	p.heal(t)
-	st := call(t, p.phone, "raypass.status", nil).obj(t)
+	st := call(t, p.phone, "solcrypt.status", nil).obj(t)
 	if ok := st["orphaned_keyrings"].([]any); len(ok) != 1 || ok[0] != laptopKid || st["orphaned"].(float64) == 0 {
 		t.Fatalf("status %v", st)
 	}
@@ -103,14 +103,14 @@ func TestRecoverOrphanedVault(t *testing.T) {
 	}
 
 	// Refusals: wrong password, unknown keyring, bad input, locked.
-	expectErr(t, raw(p.phone, "raypass.recover", map[string]any{"password": pw}, opts{}), 401, "unauthorized")
-	expectErr(t, raw(p.phone, "raypass.recover", map[string]any{"password": pw2, "keyring": "0000000000000000"}, opts{}), 404, "not_found")
-	expectErr(t, raw(p.phone, "raypass.recover", map[string]any{"password": pw2, "keyring": "nope"}, opts{}), 400, "bad_request")
-	expectErr(t, raw(p.phone, "raypass.recover", map[string]any{}, opts{}), 400, "bad_request")
+	expectErr(t, raw(p.phone, "solcrypt.recover", map[string]any{"password": pw}, opts{}), 401, "unauthorized")
+	expectErr(t, raw(p.phone, "solcrypt.recover", map[string]any{"password": pw2, "keyring": "0000000000000000"}, opts{}), 404, "not_found")
+	expectErr(t, raw(p.phone, "solcrypt.recover", map[string]any{"password": pw2, "keyring": "nope"}, opts{}), 400, "bad_request")
+	expectErr(t, raw(p.phone, "solcrypt.recover", map[string]any{}, opts{}), 400, "bad_request")
 
 	// A dry run counts and changes nothing.
 	before := len(p.phoneFeed(t))
-	d := raw(p.phone, "raypass.recover", map[string]any{"password": pw2}, opts{dry: true})
+	d := raw(p.phone, "solcrypt.recover", map[string]any{"password": pw2}, opts{dry: true})
 	if d.code != 200 || d.obj(t)["would"].(map[string]any)["recovered"] != float64(2) {
 		t.Fatalf("dry run %s", d.body)
 	}
@@ -118,15 +118,15 @@ func TestRecoverOrphanedVault(t *testing.T) {
 		t.Fatal("dry run wrote")
 	}
 
-	r := call(t, p.phone, "raypass.recover", map[string]any{"password": pw2, "keyring": laptopKid}).obj(t)
+	r := call(t, p.phone, "solcrypt.recover", map[string]any{"password": pw2, "keyring": laptopKid}).obj(t)
 	if r["recovered"] != float64(2) || r["skipped"] != float64(1) {
 		t.Fatalf("recover %v", r)
 	}
 	if got := names(t, p.phone); len(got) != 3 || got[0] != "Laptop login" || got[1] != "Laptop note" || got[2] != "Shared" {
 		t.Fatalf("after recover: %v", got)
 	}
-	row := call(t, p.phone, "raypass.list", map[string]any{"query": "Laptop login"}).arr(t)[0]
-	item := call(t, p.phone, "raypass.get", map[string]any{"id": row["id"]}).obj(t)
+	row := call(t, p.phone, "solcrypt.list", map[string]any{"query": "Laptop login"}).arr(t)[0]
+	item := call(t, p.phone, "solcrypt.get", map[string]any{"id": row["id"]}).obj(t)
 	if item["pass"] != "lap-pass-2" || item["folder"] != "Work" || item["fav"] != true || len(item["history"].([]any)) != 1 || item["totp"] == "" {
 		t.Fatalf("recovered item lost fields: folder=%v fav=%v history=%d", item["folder"], item["fav"], len(item["history"].([]any)))
 	}
@@ -134,27 +134,27 @@ func TestRecoverOrphanedVault(t *testing.T) {
 		t.Fatal("recovered item kept its old id")
 	}
 	// Again: nothing new.
-	if r := call(t, p.phone, "raypass.recover", map[string]any{"password": pw2}).obj(t); r["recovered"] != float64(0) || r["skipped"] != float64(3) {
+	if r := call(t, p.phone, "solcrypt.recover", map[string]any{"password": pw2}).obj(t); r["recovered"] != float64(0) || r["skipped"] != float64(3) {
 		t.Fatalf("second recover %v", r)
 	}
-	call(t, p.phone, "raypass.lock", nil)
-	if msg := expectErr(t, raw(p.phone, "raypass.recover", map[string]any{"password": pw2}, opts{}), 403, "forbidden"); msg != "locked" {
+	call(t, p.phone, "solcrypt.lock", nil)
+	if msg := expectErr(t, raw(p.phone, "solcrypt.recover", map[string]any{"password": pw2}, opts{}), 403, "forbidden"); msg != "locked" {
 		t.Fatal(msg)
 	}
 }
 
 func TestRecoverWithoutOrphans(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	if st := call(t, e.a1, "raypass.status", nil).obj(t); len(st["orphaned_keyrings"].([]any)) != 0 {
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	if st := call(t, e.a1, "solcrypt.status", nil).obj(t); len(st["orphaned_keyrings"].([]any)) != 0 {
 		t.Fatal(st)
 	}
-	expectErr(t, raw(e.a1, "raypass.recover", map[string]any{"password": pw}, opts{}), 404, "not_found")
+	expectErr(t, raw(e.a1, "solcrypt.recover", map[string]any{"password": pw}, opts{}), 404, "not_found")
 }
 
 func (p *partitioned) phoneFeed(t *testing.T) []sol.Entry {
 	t.Helper()
-	es, err := p.phone.api.Read(context.Background(), sol.Address(p.phone.me, AppID, FeedVault), 1, 5000)
+	es, err := p.phone.api.Read(context.Background(), sol.Address(p.phone.me, feedID, FeedVault), 1, 5000)
 	if err != nil {
 		t.Fatal(err)
 	}

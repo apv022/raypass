@@ -1,4 +1,4 @@
-package raypass
+package solcrypt
 
 import (
 	"bytes"
@@ -177,7 +177,7 @@ const pw = "correct horse battery staple"
 func (e *env) feedBodies(t *testing.T, feed string) []string {
 	t.Helper()
 	c := e.alice.Devices[0].Client(AppID)
-	es, err := c.Read(context.Background(), sol.Address(e.alice.ID, AppID, feed), 1, 5000)
+	es, err := c.Read(context.Background(), sol.Address(e.alice.ID, feedID, feed), 1, 5000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,42 +190,42 @@ func (e *env) feedBodies(t *testing.T, feed string) []string {
 
 func TestSetupUnlockOnTwoDevices(t *testing.T) {
 	e := newEnv(t)
-	st := call(t, e.a2, "raypass.status", nil).obj(t)
+	st := call(t, e.a2, "solcrypt.status", nil).obj(t)
 	if st["initialized"] != false || st["locked"] != true {
 		t.Fatalf("%v", st)
 	}
-	expectErr(t, raw(e.a1, "raypass.setup", map[string]any{"password": "short"}, opts{}), 400, "bad_request")
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	expectErr(t, raw(e.a2, "raypass.setup", map[string]any{"password": pw + "!"}, opts{}), 409, "conflict")
+	expectErr(t, raw(e.a1, "solcrypt.setup", map[string]any{"password": "short"}, opts{}), 400, "bad_request")
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	expectErr(t, raw(e.a2, "solcrypt.setup", map[string]any{"password": pw + "!"}, opts{}), 409, "conflict")
 
-	st = call(t, e.a1, "raypass.status", nil).obj(t)
+	st = call(t, e.a1, "solcrypt.status", nil).obj(t)
 	if st["initialized"] != true || st["locked"] != false || st["kdf_iter"] != float64(testIter) || st["auto_lock"] != float64(15) {
 		t.Fatalf("%v", st)
 	}
-	st = call(t, e.a2, "raypass.status", nil).obj(t)
+	st = call(t, e.a2, "solcrypt.status", nil).obj(t)
 	if st["initialized"] != true || st["locked"] != true {
 		t.Fatalf("second device: %v", st)
 	}
-	expectErr(t, raw(e.a2, "raypass.unlock", map[string]any{"password": "wrong password"}, opts{}), 401, "unauthorized")
-	call(t, e.a2, "raypass.unlock", map[string]any{"password": pw})
+	expectErr(t, raw(e.a2, "solcrypt.unlock", map[string]any{"password": "wrong password"}, opts{}), 401, "unauthorized")
+	call(t, e.a2, "solcrypt.unlock", map[string]any{"password": pw})
 
 	// Edits on both devices merge.
-	id := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "GitHub", "user": "octo", "pass": "gh-1", "urls": []string{"https://github.com"}}).obj(t)["id"].(string)
-	got := call(t, e.a2, "raypass.get", map[string]any{"id": id}).obj(t)
+	id := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "GitHub", "user": "octo", "pass": "gh-1", "urls": []string{"https://github.com"}}).obj(t)["id"].(string)
+	got := call(t, e.a2, "solcrypt.get", map[string]any{"id": id}).obj(t)
 	if got["pass"] != "gh-1" || got["user"] != "octo" {
 		t.Fatalf("second device sees %v", got["name"])
 	}
-	call(t, e.a1, "raypass.update", map[string]any{"id": id, "notes": "from one"})
-	call(t, e.a2, "raypass.update", map[string]any{"id": id, "pass": "gh-2"})
+	call(t, e.a1, "solcrypt.update", map[string]any{"id": id, "notes": "from one"})
+	call(t, e.a2, "solcrypt.update", map[string]any{"id": id, "pass": "gh-2"})
 	for _, a := range []*App{e.a1, e.a2} {
-		got := call(t, a, "raypass.get", map[string]any{"id": id}).obj(t)
+		got := call(t, a, "solcrypt.get", map[string]any{"id": id}).obj(t)
 		h := got["history"].([]any)
 		if got["notes"] != "from one" || got["pass"] != "gh-2" || len(h) != 1 || h[0].(map[string]any)["pass"] != "gh-1" {
 			t.Fatalf("not merged: notes=%v history=%d", got["notes"], len(h))
 		}
 	}
 	// The events stream alone (no action) brings new entries to the other device.
-	call(t, e.a1, "raypass.add", map[string]any{"type": "note", "name": "Pushed", "notes": "x"})
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "note", "name": "Pushed", "notes": "x"})
 	waitFor(t, func() bool {
 		e.a2.mu.Lock()
 		defer e.a2.mu.Unlock()
@@ -246,67 +246,67 @@ func waitFor(t *testing.T, cond func() bool) {
 
 func TestChangePassword(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	id := call(t, e.a1, "raypass.add", map[string]any{"type": "note", "name": "Secret note", "notes": "n"}).obj(t)["id"].(string)
-	expectErr(t, raw(e.a1, "raypass.change_password", map[string]any{"old": "nope nope", "new": "new password 1"}, opts{}), 401, "unauthorized")
-	expectErr(t, raw(e.a1, "raypass.change_password", map[string]any{"old": pw, "new": "x"}, opts{}), 400, "bad_request")
-	r := raw(e.a1, "raypass.change_password", map[string]any{"old": pw, "new": "new password 1"}, opts{dry: true})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	id := call(t, e.a1, "solcrypt.add", map[string]any{"type": "note", "name": "Secret note", "notes": "n"}).obj(t)["id"].(string)
+	expectErr(t, raw(e.a1, "solcrypt.change_password", map[string]any{"old": "nope nope", "new": "new password 1"}, opts{}), 401, "unauthorized")
+	expectErr(t, raw(e.a1, "solcrypt.change_password", map[string]any{"old": pw, "new": "x"}, opts{}), 400, "bad_request")
+	r := raw(e.a1, "solcrypt.change_password", map[string]any{"old": pw, "new": "new password 1"}, opts{dry: true})
 	if r.code != 200 || len(e.feedBodies(t, FeedKeys)) != 1 {
 		t.Fatal("dry-run change_password wrote")
 	}
-	call(t, e.a1, "raypass.change_password", map[string]any{"old": pw, "new": "new password 1"})
+	call(t, e.a1, "solcrypt.change_password", map[string]any{"old": pw, "new": "new password 1"})
 	if n := len(e.feedBodies(t, FeedKeys)); n != 2 {
 		t.Fatalf("%d keyrings", n)
 	}
 	// The other device unlocks with the new password only.
-	expectErr(t, raw(e.a2, "raypass.unlock", map[string]any{"password": pw}, opts{}), 401, "unauthorized")
-	call(t, e.a2, "raypass.unlock", map[string]any{"password": "new password 1"})
-	if call(t, e.a2, "raypass.get", map[string]any{"id": id}).obj(t)["notes"] != "n" {
+	expectErr(t, raw(e.a2, "solcrypt.unlock", map[string]any{"password": pw}, opts{}), 401, "unauthorized")
+	call(t, e.a2, "solcrypt.unlock", map[string]any{"password": "new password 1"})
+	if call(t, e.a2, "solcrypt.get", map[string]any{"id": id}).obj(t)["notes"] != "n" {
 		t.Fatal("old entries unreadable after a password change")
 	}
 	// The first device stays unlocked, and after a lock needs the new password too.
-	call(t, e.a1, "raypass.list", nil)
-	call(t, e.a1, "raypass.lock", nil)
-	expectErr(t, raw(e.a1, "raypass.unlock", map[string]any{"password": pw}, opts{}), 401, "unauthorized")
-	call(t, e.a1, "raypass.unlock", map[string]any{"password": "new password 1"})
+	call(t, e.a1, "solcrypt.list", nil)
+	call(t, e.a1, "solcrypt.lock", nil)
+	expectErr(t, raw(e.a1, "solcrypt.unlock", map[string]any{"password": pw}, opts{}), 401, "unauthorized")
+	call(t, e.a1, "solcrypt.unlock", map[string]any{"password": "new password 1"})
 }
 
 func TestPeerForbidden(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
 	for _, s := range e.a1.manifest.Actions {
 		args := map[string]any{"id": "0000000000000000", "ids": []string{"x"}, "password": pw, "url": "https://x.com",
 			"data": "", "format": "json", "old": pw, "new": pw, "user": "u", "pass": "p", "type": "note", "name": "n"}
-		if s.Name == "raypass.import" {
+		if s.Name == "solcrypt.import" {
 			args["format"] = "auto"
 		}
 		r := raw(e.a1, s.Name, args, opts{peer: true})
 		expectErr(t, r, 403, "forbidden")
 	}
 	// Through memsol's cross-person call path too: Bob calling Alice's app.
-	_, err := e.bob.Client(AppID).CallAction(context.Background(), sol.ActionCall{Person: e.alice.ID, Action: "raypass.status", Args: json.RawMessage(`{}`)})
+	_, err := e.bob.Client(AppID).CallAction(context.Background(), sol.ActionCall{Person: e.alice.ID, Action: "solcrypt.status", Args: json.RawMessage(`{}`)})
 	if err == nil {
-		t.Fatal("a peer called raypass.status")
+		t.Fatal("a peer called solcrypt.status")
 	}
 }
 
 func TestLocked(t *testing.T) {
 	e := newEnv(t)
 	// Before setup: vault actions are locked, unlock says there is no vault.
-	if msg := expectErr(t, raw(e.a1, "raypass.list", nil, opts{}), 403, "forbidden"); msg != "locked" {
+	if msg := expectErr(t, raw(e.a1, "solcrypt.list", nil, opts{}), 403, "forbidden"); msg != "locked" {
 		t.Fatal(msg)
 	}
-	expectErr(t, raw(e.a1, "raypass.unlock", map[string]any{"password": pw}, opts{}), 404, "not_found")
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	call(t, e.a1, "raypass.lock", nil)
+	expectErr(t, raw(e.a1, "solcrypt.unlock", map[string]any{"password": pw}, opts{}), 404, "not_found")
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.lock", nil)
 	vaultActions := map[string]any{
-		"raypass.list": nil, "raypass.get": map[string]any{"id": "x"}, "raypass.add": map[string]any{"type": "note", "name": "n"},
-		"raypass.update": map[string]any{"id": "x"}, "raypass.trash": map[string]any{"ids": []string{"x"}},
-		"raypass.restore": map[string]any{"ids": []string{"x"}}, "raypass.purge": map[string]any{"all_trash": true},
-		"raypass.totp": map[string]any{"id": "x"}, "raypass.match": map[string]any{"url": "https://x.com"},
-		"raypass.fill": map[string]any{"id": "x", "url": "https://x.com"}, "raypass.save_login": map[string]any{"url": "https://x.com", "user": "u", "pass": "p"},
-		"raypass.folders": nil, "raypass.health": nil, "raypass.export": map[string]any{"format": "json"},
-		"raypass.import": map[string]any{"data": "x"}, "raypass.settings": map[string]any{"auto_lock": 5},
+		"solcrypt.list": nil, "solcrypt.get": map[string]any{"id": "x"}, "solcrypt.add": map[string]any{"type": "note", "name": "n"},
+		"solcrypt.update": map[string]any{"id": "x"}, "solcrypt.trash": map[string]any{"ids": []string{"x"}},
+		"solcrypt.restore": map[string]any{"ids": []string{"x"}}, "solcrypt.purge": map[string]any{"all_trash": true},
+		"solcrypt.totp": map[string]any{"id": "x"}, "solcrypt.match": map[string]any{"url": "https://x.com"},
+		"solcrypt.fill": map[string]any{"id": "x", "url": "https://x.com"}, "solcrypt.save_login": map[string]any{"url": "https://x.com", "user": "u", "pass": "p"},
+		"solcrypt.folders": nil, "solcrypt.health": nil, "solcrypt.export": map[string]any{"format": "json"},
+		"solcrypt.import": map[string]any{"data": "x"}, "solcrypt.settings": map[string]any{"auto_lock": 5},
 	}
 	for name, args := range vaultActions {
 		r := raw(e.a1, name, args, opts{})
@@ -315,9 +315,9 @@ func TestLocked(t *testing.T) {
 		}
 	}
 	// Not vault-gated: status, generate, lock.
-	call(t, e.a1, "raypass.status", nil)
-	call(t, e.a1, "raypass.generate", nil)
-	call(t, e.a1, "raypass.lock", nil)
+	call(t, e.a1, "solcrypt.status", nil)
+	call(t, e.a1, "solcrypt.generate", nil)
+	call(t, e.a1, "solcrypt.lock", nil)
 	if e.a1.vk != nil || e.a1.st != nil {
 		t.Fatal("key held while locked")
 	}
@@ -325,9 +325,9 @@ func TestLocked(t *testing.T) {
 
 func TestAutoLock(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
 	e.clk.advance(14 * time.Minute)
-	call(t, e.a1, "raypass.list", nil) // activity re-arms the timer
+	call(t, e.a1, "solcrypt.list", nil) // activity re-arms the timer
 	e.clk.advance(14 * time.Minute)
 	if !e.a1.unlocked() {
 		t.Fatal("locked before 15 idle minutes")
@@ -336,19 +336,19 @@ func TestAutoLock(t *testing.T) {
 	if e.a1.unlocked() {
 		t.Fatal("not auto-locked")
 	}
-	call(t, e.a1, "raypass.unlock", map[string]any{"password": pw})
-	call(t, e.a1, "raypass.settings", map[string]any{"auto_lock": 0})
+	call(t, e.a1, "solcrypt.unlock", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.settings", map[string]any{"auto_lock": 0})
 	e.clk.advance(24 * time.Hour)
 	if !e.a1.unlocked() {
 		t.Fatal("auto_lock 0 must never lock")
 	}
-	got := call(t, e.a1, "raypass.settings", map[string]any{"auto_lock": 1, "clip_clear": 10}).obj(t)
+	got := call(t, e.a1, "solcrypt.settings", map[string]any{"auto_lock": 1, "clip_clear": 10}).obj(t)
 	if got["auto_lock"] != float64(1) || got["clip_clear"] != float64(10) {
 		t.Fatal(got)
 	}
 	// Settings sync: the other device sees them after unlocking.
-	call(t, e.a2, "raypass.unlock", map[string]any{"password": pw})
-	if st := call(t, e.a2, "raypass.status", nil).obj(t); st["clip_clear"] != float64(10) {
+	call(t, e.a2, "solcrypt.unlock", map[string]any{"password": pw})
+	if st := call(t, e.a2, "solcrypt.status", nil).obj(t); st["clip_clear"] != float64(10) {
 		t.Fatal(st)
 	}
 	e.clk.advance(61 * time.Second)
@@ -361,9 +361,9 @@ func TestUnlockBackoff(t *testing.T) {
 	e := newEnv(t)
 	var waits []time.Duration
 	e.a2.sleep = func(_ context.Context, d time.Duration) error { waits = append(waits, d); return nil }
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
 	for i := 0; i < 13; i++ {
-		raw(e.a2, "raypass.unlock", map[string]any{"password": "wrong password"}, opts{})
+		raw(e.a2, "solcrypt.unlock", map[string]any{"password": "wrong password"}, opts{})
 	}
 	want := []time.Duration{1, 2, 4, 8, 16, 32, 60, 60}
 	if len(waits) != len(want) {
@@ -374,9 +374,9 @@ func TestUnlockBackoff(t *testing.T) {
 			t.Fatalf("waits %v", waits)
 		}
 	}
-	call(t, e.a2, "raypass.unlock", map[string]any{"password": pw}) // waits too, then resets
+	call(t, e.a2, "solcrypt.unlock", map[string]any{"password": pw}) // waits too, then resets
 	waits = nil
-	raw(e.a2, "raypass.unlock", map[string]any{"password": "wrong password"}, opts{})
+	raw(e.a2, "solcrypt.unlock", map[string]any{"password": "wrong password"}, opts{})
 	if len(waits) != 0 {
 		t.Fatal("backoff not reset by a success")
 	}
@@ -384,27 +384,27 @@ func TestUnlockBackoff(t *testing.T) {
 
 func TestDryRunChangesNothing(t *testing.T) {
 	e := newEnv(t)
-	r := raw(e.a1, "raypass.setup", map[string]any{"password": pw}, opts{dry: true})
+	r := raw(e.a1, "solcrypt.setup", map[string]any{"password": pw}, opts{dry: true})
 	if r.code != 200 || r.obj(t)["dry_run"] != true || len(e.feedBodies(t, FeedKeys)) != 0 || e.a1.unlocked() {
 		t.Fatalf("dry-run setup: %s", r.body)
 	}
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	id := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "A", "user": "u", "pass": "p", "urls": []string{"https://a.com"}}).obj(t)["id"].(string)
-	call(t, e.a1, "raypass.add", map[string]any{"type": "note", "name": "T", "notes": "x"})
-	tid := call(t, e.a1, "raypass.list", map[string]any{"type": "note"}).arr(t)[0]["id"].(string)
-	call(t, e.a1, "raypass.trash", map[string]any{"ids": []string{tid}})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	id := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "A", "user": "u", "pass": "p", "urls": []string{"https://a.com"}}).obj(t)["id"].(string)
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "note", "name": "T", "notes": "x"})
+	tid := call(t, e.a1, "solcrypt.list", map[string]any{"type": "note"}).arr(t)[0]["id"].(string)
+	call(t, e.a1, "solcrypt.trash", map[string]any{"ids": []string{tid}})
 	before := len(e.feedBodies(t, FeedVault))
 	csv := "name,url,username,password,note\nx,https://x.com,u,secret-x,\n"
 	for name, args := range map[string]any{
-		"raypass.add":        map[string]any{"type": "note", "name": "n", "notes": "dry secret"},
-		"raypass.update":     map[string]any{"id": id, "pass": "dry secret"},
-		"raypass.trash":      map[string]any{"ids": []string{id}},
-		"raypass.restore":    map[string]any{"ids": []string{tid}},
-		"raypass.purge":      map[string]any{"all_trash": true},
-		"raypass.save_login": map[string]any{"url": "https://new.com", "user": "u", "pass": "dry secret"},
-		"raypass.import":     map[string]any{"data": csv},
-		"raypass.settings":   map[string]any{"auto_lock": 3},
-		"raypass.lock":       nil,
+		"solcrypt.add":        map[string]any{"type": "note", "name": "n", "notes": "dry secret"},
+		"solcrypt.update":     map[string]any{"id": id, "pass": "dry secret"},
+		"solcrypt.trash":      map[string]any{"ids": []string{id}},
+		"solcrypt.restore":    map[string]any{"ids": []string{tid}},
+		"solcrypt.purge":      map[string]any{"all_trash": true},
+		"solcrypt.save_login": map[string]any{"url": "https://new.com", "user": "u", "pass": "dry secret"},
+		"solcrypt.import":     map[string]any{"data": csv},
+		"solcrypt.settings":   map[string]any{"auto_lock": 3},
+		"solcrypt.lock":       nil,
 	} {
 		r := raw(e.a1, name, args, opts{dry: true})
 		if r.code != 200 || r.obj(t)["dry_run"] != true {
@@ -417,7 +417,7 @@ func TestDryRunChangesNothing(t *testing.T) {
 	if after := len(e.feedBodies(t, FeedVault)); after != before || !e.a1.unlocked() {
 		t.Fatalf("dry runs wrote %d entries", after-before)
 	}
-	if n := call(t, e.a1, "raypass.import", map[string]any{"data": csv}).obj(t)["imported"]; n != float64(1) {
+	if n := call(t, e.a1, "solcrypt.import", map[string]any{"data": csv}).obj(t)["imported"]; n != float64(1) {
 		t.Fatal(n)
 	}
 }
@@ -426,10 +426,10 @@ func TestDryRunChangesNothing(t *testing.T) {
 // as the real call would) and stays locked either way.
 func TestDryRunUnlockChecksPassword(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	call(t, e.a1, "raypass.lock", nil)
-	expectErr(t, raw(e.a1, "raypass.unlock", map[string]any{"password": "wrong password"}, opts{dry: true}), 401, "unauthorized")
-	r := raw(e.a1, "raypass.unlock", map[string]any{"password": pw}, opts{dry: true})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.lock", nil)
+	expectErr(t, raw(e.a1, "solcrypt.unlock", map[string]any{"password": "wrong password"}, opts{dry: true}), 401, "unauthorized")
+	r := raw(e.a1, "solcrypt.unlock", map[string]any{"password": pw}, opts{dry: true})
 	if r.code != 200 || r.obj(t)["dry_run"] != true || e.a1.unlocked() {
 		t.Fatalf("dry-run unlock: %d %s", r.code, r.body)
 	}
@@ -437,14 +437,14 @@ func TestDryRunUnlockChecksPassword(t *testing.T) {
 
 func TestFeedsHoldNoPlaintext(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
 	secrets := []string{pw, "Bank of Examples", "alice-user", "hunter2-very-secret", "bank.example", "a private note", "JBSWY3DPEHPK3PXP",
 		"Wallet name", "abandon ability able", "Card holder", "4111111111111111", "WorkFolder", "tag-one"}
-	call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "Bank of Examples", "user": "alice-user", "pass": "hunter2-very-secret",
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "Bank of Examples", "user": "alice-user", "pass": "hunter2-very-secret",
 		"urls": []string{"https://bank.example"}, "notes": "a private note", "totp": "JBSWY3DPEHPK3PXP", "folder": "WorkFolder", "tags": []string{"tag-one"}})
-	call(t, e.a1, "raypass.add", map[string]any{"type": "wallet", "name": "Wallet name", "seed": "abandon ability able"})
-	call(t, e.a1, "raypass.add", map[string]any{"type": "card", "name": "Visa", "holder": "Card holder", "number": "4111111111111111"})
-	call(t, e.a1, "raypass.change_password", map[string]any{"old": pw, "new": "new password 1"})
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "wallet", "name": "Wallet name", "seed": "abandon ability able"})
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "card", "name": "Visa", "holder": "Card holder", "number": "4111111111111111"})
+	call(t, e.a1, "solcrypt.change_password", map[string]any{"old": pw, "new": "new password 1"})
 	secrets = append(secrets, "new password 1")
 	all := append(e.feedBodies(t, FeedVault), e.feedBodies(t, FeedKeys)...)
 	for _, body := range all {
@@ -477,32 +477,32 @@ func sortIndex(ss []string, s string) int {
 
 func TestTrashRestorePurge(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	call(t, e.a2, "raypass.unlock", map[string]any{"password": pw})
-	id := call(t, e.a1, "raypass.add", map[string]any{"type": "note", "name": "Gone", "notes": "bye"}).obj(t)["id"].(string)
-	id2 := call(t, e.a1, "raypass.add", map[string]any{"type": "note", "name": "Kept"}).obj(t)["id"].(string)
-	expectErr(t, raw(e.a1, "raypass.purge", map[string]any{"ids": []string{id}}, opts{}), 400, "bad_request")
-	expectErr(t, raw(e.a1, "raypass.trash", map[string]any{"ids": []string{"ffffffffffffffff"}}, opts{}), 404, "not_found")
-	if n := call(t, e.a1, "raypass.trash", map[string]any{"ids": []string{id, id2}}).obj(t)["trashed"]; n != float64(2) {
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	call(t, e.a2, "solcrypt.unlock", map[string]any{"password": pw})
+	id := call(t, e.a1, "solcrypt.add", map[string]any{"type": "note", "name": "Gone", "notes": "bye"}).obj(t)["id"].(string)
+	id2 := call(t, e.a1, "solcrypt.add", map[string]any{"type": "note", "name": "Kept"}).obj(t)["id"].(string)
+	expectErr(t, raw(e.a1, "solcrypt.purge", map[string]any{"ids": []string{id}}, opts{}), 400, "bad_request")
+	expectErr(t, raw(e.a1, "solcrypt.trash", map[string]any{"ids": []string{"ffffffffffffffff"}}, opts{}), 404, "not_found")
+	if n := call(t, e.a1, "solcrypt.trash", map[string]any{"ids": []string{id, id2}}).obj(t)["trashed"]; n != float64(2) {
 		t.Fatal(n)
 	}
-	if rows := call(t, e.a2, "raypass.list", nil).arr(t); len(rows) != 0 {
+	if rows := call(t, e.a2, "solcrypt.list", nil).arr(t); len(rows) != 0 {
 		t.Fatal("trashed items listed")
 	}
-	if rows := call(t, e.a2, "raypass.list", map[string]any{"trash": true}).arr(t); len(rows) != 2 {
+	if rows := call(t, e.a2, "solcrypt.list", map[string]any{"trash": true}).arr(t); len(rows) != 2 {
 		t.Fatal("trash not listed")
 	}
-	if n := call(t, e.a2, "raypass.restore", map[string]any{"ids": []string{id2}}).obj(t)["restored"]; n != float64(1) {
+	if n := call(t, e.a2, "solcrypt.restore", map[string]any{"ids": []string{id2}}).obj(t)["restored"]; n != float64(1) {
 		t.Fatal(n)
 	}
-	st := call(t, e.a1, "raypass.status", nil).obj(t)
+	st := call(t, e.a1, "solcrypt.status", nil).obj(t)
 	if st["items"] != float64(1) || st["trash"] != float64(1) {
 		t.Fatal(st)
 	}
-	if n := call(t, e.a1, "raypass.purge", map[string]any{"all_trash": true}).obj(t)["purged"]; n != float64(1) {
+	if n := call(t, e.a1, "solcrypt.purge", map[string]any{"all_trash": true}).obj(t)["purged"]; n != float64(1) {
 		t.Fatal(n)
 	}
-	expectErr(t, raw(e.a2, "raypass.get", map[string]any{"id": id}, opts{}), 404, "not_found")
+	expectErr(t, raw(e.a2, "solcrypt.get", map[string]any{"id": id}, opts{}), 404, "not_found")
 	for _, k := range e.a2.st.Keys() {
 		if strings.Contains(k, id) {
 			t.Fatal("purged key left on the other device")
@@ -512,13 +512,13 @@ func TestTrashRestorePurge(t *testing.T) {
 
 func TestLoginsMatchFillSaveTOTP(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	gh := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "GitHub", "user": "octo", "pass": "gh-pass",
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	gh := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "GitHub", "user": "octo", "pass": "gh-pass",
 		"urls": []string{"https://github.com"}, "totp": "otpauth://totp/GitHub:octo?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", "fav": true}).obj(t)["id"].(string)
-	gist := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "Gist", "user": "octo2", "pass": "p", "urls": []string{"https://gist.github.com"}}).obj(t)["id"].(string)
-	call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "Other", "user": "x", "pass": "p", "urls": []string{"https://other.com"}})
+	gist := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "Gist", "user": "octo2", "pass": "p", "urls": []string{"https://gist.github.com"}}).obj(t)["id"].(string)
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "Other", "user": "x", "pass": "p", "urls": []string{"https://other.com"}})
 
-	rows := call(t, e.a1, "raypass.match", map[string]any{"url": "https://gist.github.com/me"}).arr(t)
+	rows := call(t, e.a1, "solcrypt.match", map[string]any{"url": "https://gist.github.com/me"}).arr(t)
 	if len(rows) != 2 || rows[0]["id"] != gist || rows[1]["id"] != gh {
 		t.Fatalf("match order %v", rows)
 	}
@@ -527,78 +527,78 @@ func TestLoginsMatchFillSaveTOTP(t *testing.T) {
 			t.Fatal("match rows carry a password")
 		}
 	}
-	fill := call(t, e.a1, "raypass.fill", map[string]any{"id": gh, "url": "https://github.com/login"}).obj(t)
+	fill := call(t, e.a1, "solcrypt.fill", map[string]any{"id": gh, "url": "https://github.com/login"}).obj(t)
 	if fill["user"] != "octo" || fill["pass"] != "gh-pass" || len(fill["totp"].(string)) != 6 {
 		t.Fatal("fill output")
 	}
-	if msg := expectErr(t, raw(e.a1, "raypass.fill", map[string]any{"id": gh, "url": "https://github.com.evil.com"}, opts{}), 403, "forbidden"); msg != "url does not match" {
+	if msg := expectErr(t, raw(e.a1, "solcrypt.fill", map[string]any{"id": gh, "url": "https://github.com.evil.com"}, opts{}), 403, "forbidden"); msg != "url does not match" {
 		t.Fatal(msg)
 	}
 	e.clk.mu.Lock()
 	e.clk.now = time.Unix(1234567890, 0)
 	e.clk.mu.Unlock()
-	code := call(t, e.a1, "raypass.totp", map[string]any{"id": gh}).obj(t)
+	code := call(t, e.a1, "solcrypt.totp", map[string]any{"id": gh}).obj(t)
 	// The same code as the vector in testdata/vectors.json for this secret and time.
 	if code["code"] != "005924" || code["period"] != float64(30) || code["digits"] != float64(6) || code["remaining"] != float64(30-1234567890%30) {
 		t.Fatalf("totp %v", code)
 	}
-	expectErr(t, raw(e.a1, "raypass.totp", map[string]any{"id": gist}, opts{}), 400, "bad_request")
+	expectErr(t, raw(e.a1, "solcrypt.totp", map[string]any{"id": gist}, opts{}), 400, "bad_request")
 
 	// save_login: same user + matching URL updates (history kept); same password changes nothing.
-	s := call(t, e.a1, "raypass.save_login", map[string]any{"url": "https://github.com/session?token=abc", "user": "octo", "pass": "gh-new"}).obj(t)
+	s := call(t, e.a1, "solcrypt.save_login", map[string]any{"url": "https://github.com/session?token=abc", "user": "octo", "pass": "gh-new"}).obj(t)
 	if s["id"] != gh || s["created"] != false {
 		t.Fatal(s)
 	}
-	item := call(t, e.a1, "raypass.get", map[string]any{"id": gh}).obj(t)
+	item := call(t, e.a1, "solcrypt.get", map[string]any{"id": gh}).obj(t)
 	if item["pass"] != "gh-new" || len(item["history"].([]any)) != 1 {
 		t.Fatal("save_login did not update")
 	}
 	before := len(e.feedBodies(t, FeedVault))
-	call(t, e.a1, "raypass.save_login", map[string]any{"url": "https://github.com", "user": "octo", "pass": "gh-new"})
+	call(t, e.a1, "solcrypt.save_login", map[string]any{"url": "https://github.com", "user": "octo", "pass": "gh-new"})
 	if len(e.feedBodies(t, FeedVault)) != before {
 		t.Fatal("unchanged login rewritten")
 	}
-	s = call(t, e.a1, "raypass.save_login", map[string]any{"url": "https://www.newsite.org/login?next=/x", "user": "me", "pass": "pw"}).obj(t)
+	s = call(t, e.a1, "solcrypt.save_login", map[string]any{"url": "https://www.newsite.org/login?next=/x", "user": "me", "pass": "pw"}).obj(t)
 	if s["created"] != true {
 		t.Fatal(s)
 	}
-	item = call(t, e.a1, "raypass.get", map[string]any{"id": s["id"]}).obj(t)
+	item = call(t, e.a1, "solcrypt.get", map[string]any{"id": s["id"]}).obj(t)
 	if item["name"] != "newsite.org" || item["urls"].([]any)[0] != "https://www.newsite.org" {
 		t.Fatalf("saved %v %v", item["name"], item["urls"])
 	}
 	// list: favourites first, then by name; filters.
-	all := call(t, e.a1, "raypass.list", nil).arr(t)
+	all := call(t, e.a1, "solcrypt.list", nil).arr(t)
 	if all[0]["id"] != gh || all[1]["name"] != "Gist" {
 		t.Fatalf("order %v", all)
 	}
-	if q := call(t, e.a1, "raypass.list", map[string]any{"query": "OCTO2"}).arr(t); len(q) != 1 || q[0]["id"] != gist {
+	if q := call(t, e.a1, "solcrypt.list", map[string]any{"query": "OCTO2"}).arr(t); len(q) != 1 || q[0]["id"] != gist {
 		t.Fatal("query")
 	}
-	if q := call(t, e.a1, "raypass.list", map[string]any{"url": "https://github.com"}).arr(t); len(q) != 2 {
+	if q := call(t, e.a1, "solcrypt.list", map[string]any{"url": "https://github.com"}).arr(t); len(q) != 2 {
 		t.Fatal("url filter")
 	}
-	if q := call(t, e.a1, "raypass.list", map[string]any{"fav": true}).arr(t); len(q) != 1 || q[0]["has_totp"] != true {
+	if q := call(t, e.a1, "solcrypt.list", map[string]any{"fav": true}).arr(t); len(q) != 1 || q[0]["has_totp"] != true {
 		t.Fatal("fav filter")
 	}
 }
 
 func TestFoldersHealthGenerate(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	a := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "A", "pass": "password", "folder": "Work/Servers"}).obj(t)["id"].(string)
-	b := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "B", "pass": "kq8#Lm2!vZ-9xR&w4TpQ", "folder": "Work"}).obj(t)["id"].(string)
-	c := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "C", "pass": "kq8#Lm2!vZ-9xR&w4TpQ"}).obj(t)["id"].(string)
-	call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "D", "pass": "another-Strong-pass-19!"})
-	f := call(t, e.a1, "raypass.folders", nil).arr(t)
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	a := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "A", "pass": "password", "folder": "Work/Servers"}).obj(t)["id"].(string)
+	b := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "B", "pass": "kq8#Lm2!vZ-9xR&w4TpQ", "folder": "Work"}).obj(t)["id"].(string)
+	c := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "C", "pass": "kq8#Lm2!vZ-9xR&w4TpQ"}).obj(t)["id"].(string)
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "D", "pass": "another-Strong-pass-19!"})
+	f := call(t, e.a1, "solcrypt.folders", nil).arr(t)
 	if len(f) != 2 || f[0]["name"] != "Work" || f[1]["name"] != "Work/Servers" || f[1]["count"] != float64(1) {
 		t.Fatal(f)
 	}
-	if rows := call(t, e.a1, "raypass.list", map[string]any{"folder": "Work"}).arr(t); len(rows) != 2 {
+	if rows := call(t, e.a1, "solcrypt.list", map[string]any{"folder": "Work"}).arr(t); len(rows) != 2 {
 		t.Fatal("folder filter includes subfolders")
 	}
 	e.clk.advance(400 * 24 * time.Hour)
-	call(t, e.a1, "raypass.unlock", map[string]any{"password": pw}) // auto-locked by the jump
-	h := call(t, e.a1, "raypass.health", nil).obj(t)
+	call(t, e.a1, "solcrypt.unlock", map[string]any{"password": pw}) // auto-locked by the jump
+	h := call(t, e.a1, "solcrypt.health", nil).obj(t)
 	weak := h["weak"].([]any)
 	reused := h["reused"].([]any)
 	if len(weak) != 1 || weak[0] != a || len(reused) != 1 || len(h["old"].([]any)) != 4 {
@@ -611,35 +611,35 @@ func TestFoldersHealthGenerate(t *testing.T) {
 	if strings.Contains(fmtJSON(h), "kq8#") {
 		t.Fatal("health leaks a password")
 	}
-	g := call(t, e.a1, "raypass.generate", map[string]any{"length": 32, "symbols": false}).obj(t)
+	g := call(t, e.a1, "solcrypt.generate", map[string]any{"length": 32, "symbols": false}).obj(t)
 	if p := g["password"].(string); len(p) != 32 || strings.ContainsAny(p, "!#$%&*") || g["entropy_bits"].(float64) < 180 {
 		t.Fatal("generate")
 	}
-	g = call(t, e.a1, "raypass.generate", map[string]any{"mode": "words", "words": 4, "separator": " "}).obj(t)
+	g = call(t, e.a1, "solcrypt.generate", map[string]any{"mode": "words", "words": 4, "separator": " "}).obj(t)
 	if len(strings.Fields(g["password"].(string))) != 4 {
 		t.Fatal("words")
 	}
-	expectErr(t, raw(e.a1, "raypass.generate", map[string]any{"length": 2}, opts{}), 400, "bad_request")
+	expectErr(t, raw(e.a1, "solcrypt.generate", map[string]any{"length": 2}, opts{}), 400, "bad_request")
 }
 
 func fmtJSON(v any) string { b, _ := json.Marshal(v); return string(b) }
 
 func TestImportExportRoundTrip(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "GitHub", "user": "octo", "pass": "p", "urls": []string{"https://github.com"},
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "GitHub", "user": "octo", "pass": "p", "urls": []string{"https://github.com"},
 		"fields": []map[string]any{{"name": "PIN", "value": "1", "hidden": true}}, "tags": []string{"dev"}, "folder": "Work"})
-	call(t, e.a1, "raypass.add", map[string]any{"type": "wallet", "name": "BTC", "seed": "abandon about", "network": "bitcoin"})
-	call(t, e.a1, "raypass.add", map[string]any{"type": "card", "name": "Visa", "number": "4111", "cvv": "123", "exp": "07/29"})
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "wallet", "name": "BTC", "seed": "abandon about", "network": "bitcoin"})
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "card", "name": "Visa", "number": "4111", "cvv": "123", "exp": "07/29"})
 
 	for _, format := range []string{"json", "encrypted"} {
 		args := map[string]any{"format": format}
 		if format == "encrypted" {
 			args["password"] = "export password"
 		}
-		out := call(t, e.a1, "raypass.export", args).obj(t)
+		out := call(t, e.a1, "solcrypt.export", args).obj(t)
 		data := out["data"].(string)
-		if !strings.HasPrefix(out["filename"].(string), "raypass-export-") {
+		if !strings.HasPrefix(out["filename"].(string), "solcrypt-export-") {
 			t.Fatal(out["filename"])
 		}
 		// Into a fresh vault (Bob's) and back out: same items.
@@ -650,31 +650,31 @@ func TestImportExportRoundTrip(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer b.Stop()
-		call(t, b, "raypass.setup", map[string]any{"password": pw})
+		call(t, b, "solcrypt.setup", map[string]any{"password": pw})
 		in := map[string]any{"data": data}
 		if format == "encrypted" {
 			in["password"] = "export password"
 		}
-		res := call(t, b, "raypass.import", in).obj(t)
+		res := call(t, b, "solcrypt.import", in).obj(t)
 		if res["imported"] != float64(3) || res["skipped"] != float64(0) {
 			t.Fatalf("%s: %v", format, res)
 		}
 		// Importing again adds nothing.
-		if res := call(t, b, "raypass.import", in).obj(t); res["imported"] != float64(0) || res["skipped"] != float64(3) {
+		if res := call(t, b, "solcrypt.import", in).obj(t); res["imported"] != float64(0) || res["skipped"] != float64(3) {
 			t.Fatalf("re-import: %v", res)
 		}
-		x := strip(call(t, e.a1, "raypass.export", map[string]any{"format": "json"}).obj(t)["data"].(string))
-		y := strip(call(t, b, "raypass.export", map[string]any{"format": "json"}).obj(t)["data"].(string))
+		x := strip(call(t, e.a1, "solcrypt.export", map[string]any{"format": "json"}).obj(t)["data"].(string))
+		y := strip(call(t, b, "solcrypt.export", map[string]any{"format": "json"}).obj(t)["data"].(string))
 		if x != y {
 			t.Fatalf("%s round trip differs:\n%s\n%s", format, x, y)
 		}
 	}
-	csv := call(t, e.a1, "raypass.export", map[string]any{"format": "csv"}).obj(t)["data"].(string)
+	csv := call(t, e.a1, "solcrypt.export", map[string]any{"format": "csv"}).obj(t)["data"].(string)
 	if !strings.HasPrefix(csv, "folder,favorite,type,name") {
 		t.Fatal("csv header")
 	}
-	expectErr(t, raw(e.a1, "raypass.export", map[string]any{"format": "encrypted"}, opts{}), 400, "bad_request")
-	expectErr(t, raw(e.a1, "raypass.import", map[string]any{"data": "garbage"}, opts{}), 400, "bad_request")
+	expectErr(t, raw(e.a1, "solcrypt.export", map[string]any{"format": "encrypted"}, opts{}), 400, "bad_request")
+	expectErr(t, raw(e.a1, "solcrypt.import", map[string]any{"data": "garbage"}, opts{}), 400, "bad_request")
 }
 
 // strip drops the export time and per-vault timestamps so two vaults' exports compare.
@@ -693,8 +693,8 @@ func strip(data string) string {
 
 func TestOrphanedVault(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	call(t, e.a1, "raypass.add", map[string]any{"type": "note", "name": "mine"})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.add", map[string]any{"type": "note", "name": "mine"})
 	// Another device set up a second vault while offline: a later keyring with another id, and
 	// an entry under it.
 	c := e.alice.Devices[1].Client(AppID)
@@ -717,15 +717,15 @@ func TestOrphanedVault(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	st := call(t, e.a1, "raypass.status", nil).obj(t)
+	st := call(t, e.a1, "solcrypt.status", nil).obj(t)
 	if st["orphaned"] != float64(1) || st["items"] != float64(1) {
 		t.Fatal(st)
 	}
 	// The first vault still wins: its password unlocks, the other does not.
-	call(t, e.a1, "raypass.lock", nil)
-	expectErr(t, raw(e.a1, "raypass.unlock", map[string]any{"password": "other password"}, opts{}), 401, "unauthorized")
-	call(t, e.a1, "raypass.unlock", map[string]any{"password": pw})
-	expectErr(t, raw(e.a1, "raypass.setup", map[string]any{"password": "other password"}, opts{}), 409, "conflict")
+	call(t, e.a1, "solcrypt.lock", nil)
+	expectErr(t, raw(e.a1, "solcrypt.unlock", map[string]any{"password": "other password"}, opts{}), 401, "unauthorized")
+	call(t, e.a1, "solcrypt.unlock", map[string]any{"password": pw})
+	expectErr(t, raw(e.a1, "solcrypt.setup", map[string]any{"password": "other password"}, opts{}), 409, "conflict")
 }
 
 func TestServesUI(t *testing.T) {
@@ -737,10 +737,10 @@ func TestServesUI(t *testing.T) {
 			t.Fatalf("%s: %d", p, w.Code)
 		}
 	}
-	r := raw(e.a1, "raypass.status", nil, opts{})
+	r := raw(e.a1, "solcrypt.status", nil, opts{})
 	_ = r
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest("POST", "/_sol/actions/raypass.status", strings.NewReader("{}"))
+	req := httptest.NewRequest("POST", "/_sol/actions/solcrypt.status", strings.NewReader("{}"))
 	req.Header.Set("Sol-Self", "1")
 	e.a1.Handler().ServeHTTP(w, req)
 	if w.Header().Get("Cache-Control") != "no-store" {
@@ -753,12 +753,12 @@ func TestManifestMatchesDesign(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	reveals := map[string]bool{"raypass.get": true, "raypass.totp": true, "raypass.fill": true, "raypass.export": true}
+	reveals := map[string]bool{"solcrypt.get": true, "solcrypt.totp": true, "solcrypt.fill": true, "solcrypt.export": true}
 	for _, s := range m.Actions {
 		if reveals[s.Name] && s.Approval != sol.ApprovalAgents {
 			t.Errorf("%s reveals secrets but agents need no approval", s.Name)
 		}
-		if s.Effect != sol.EffectRead && s.Name != "raypass.lock" && s.Approval != sol.ApprovalAgents {
+		if s.Effect != sol.EffectRead && s.Name != "solcrypt.lock" && s.Approval != sol.ApprovalAgents {
 			t.Errorf("%s changes the vault but agents need no approval", s.Name)
 		}
 	}
@@ -772,39 +772,39 @@ func TestManifestMatchesDesign(t *testing.T) {
 // says when the vault will lock instead.
 func TestOnlyUseKeepsVaultOpen(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	if st := call(t, e.a1, "raypass.status", nil).obj(t); st["locks_in"] != float64(15*60) {
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	if st := call(t, e.a1, "solcrypt.status", nil).obj(t); st["locks_in"] != float64(15*60) {
 		t.Fatalf("locks_in after setup: %v", st["locks_in"])
 	}
 	for i := 0; i < 14; i++ {
 		e.clk.advance(time.Minute)
-		call(t, e.a1, "raypass.status", nil)
-		call(t, e.a1, "raypass.generate", nil)
+		call(t, e.a1, "solcrypt.status", nil)
+		call(t, e.a1, "solcrypt.generate", nil)
 	}
-	if st := call(t, e.a1, "raypass.status", nil).obj(t); st["locks_in"] != float64(60) {
+	if st := call(t, e.a1, "solcrypt.status", nil).obj(t); st["locks_in"] != float64(60) {
 		t.Fatalf("locks_in after 14 minutes: %v", st["locks_in"])
 	}
 	e.clk.advance(30 * time.Second)
-	if st := call(t, e.a1, "raypass.status", nil).obj(t); st["locks_in"] != float64(30) || st["locked"] != false {
+	if st := call(t, e.a1, "solcrypt.status", nil).obj(t); st["locks_in"] != float64(30) || st["locked"] != false {
 		t.Fatalf("locks_in after 14.5 minutes: %v", st)
 	}
 	e.clk.advance(31 * time.Second)
 	if e.a1.unlocked() {
 		t.Fatal("status and generate kept the vault unlocked")
 	}
-	if st := call(t, e.a1, "raypass.status", nil).obj(t); st["locks_in"] != float64(0) || st["locked"] != true {
+	if st := call(t, e.a1, "solcrypt.status", nil).obj(t); st["locks_in"] != float64(0) || st["locked"] != true {
 		t.Fatalf("status while locked: %v", st)
 	}
 	// Using the vault re-arms it.
-	call(t, e.a1, "raypass.unlock", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.unlock", map[string]any{"password": pw})
 	e.clk.advance(10 * time.Minute)
-	call(t, e.a1, "raypass.list", nil)
-	if st := call(t, e.a1, "raypass.status", nil).obj(t); st["locks_in"] != float64(15*60) {
+	call(t, e.a1, "solcrypt.list", nil)
+	if st := call(t, e.a1, "solcrypt.status", nil).obj(t); st["locks_in"] != float64(15*60) {
 		t.Fatalf("locks_in after list: %v", st["locks_in"])
 	}
 	// auto_lock 0: never, and locks_in says 0.
-	call(t, e.a1, "raypass.settings", map[string]any{"auto_lock": 0})
-	if st := call(t, e.a1, "raypass.status", nil).obj(t); st["locks_in"] != float64(0) || st["locked"] != false {
+	call(t, e.a1, "solcrypt.settings", map[string]any{"auto_lock": 0})
+	if st := call(t, e.a1, "solcrypt.status", nil).obj(t); st["locks_in"] != float64(0) || st["locked"] != false {
 		t.Fatalf("status with auto_lock 0: %v", st)
 	}
 }
@@ -814,18 +814,18 @@ func TestOnlyUseKeepsVaultOpen(t *testing.T) {
 // no longer reads a.settings without a.mu.
 func TestAutoLockRacesActions(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	call(t, e.a1, "raypass.settings", map[string]any{"auto_lock": 1})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	call(t, e.a1, "solcrypt.settings", map[string]any{"auto_lock": 1})
 	var wg sync.WaitGroup
 	for i := 0; i < 20; i++ {
 		wg.Add(2)
 		go func() { defer wg.Done(); e.clk.advance(time.Minute) }()
 		go func() {
 			defer wg.Done()
-			raw(e.a1, "raypass.unlock", map[string]any{"password": pw}, opts{})
-			raw(e.a1, "raypass.settings", map[string]any{"auto_lock": 1}, opts{})
-			raw(e.a1, "raypass.list", nil, opts{})
-			raw(e.a1, "raypass.status", nil, opts{})
+			raw(e.a1, "solcrypt.unlock", map[string]any{"password": pw}, opts{})
+			raw(e.a1, "solcrypt.settings", map[string]any{"auto_lock": 1}, opts{})
+			raw(e.a1, "solcrypt.list", nil, opts{})
+			raw(e.a1, "solcrypt.status", nil, opts{})
 		}()
 	}
 	wg.Wait()
@@ -835,11 +835,11 @@ func TestAutoLockRacesActions(t *testing.T) {
 // refuses it unless the client says the person confirmed (allow_insecure).
 func TestInsecurePage(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	bank := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "Bank", "user": "me", "pass": "b-pass", "urls": []string{"https://bank.com"}}).obj(t)["id"].(string)
-	plain := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "Router", "user": "admin", "pass": "r-pass", "urls": []string{"http://bank.com"}}).obj(t)["id"].(string)
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	bank := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "Bank", "user": "me", "pass": "b-pass", "urls": []string{"https://bank.com"}}).obj(t)["id"].(string)
+	plain := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "Router", "user": "admin", "pass": "r-pass", "urls": []string{"http://bank.com"}}).obj(t)["id"].(string)
 
-	rows := call(t, e.a1, "raypass.match", map[string]any{"url": "http://bank.com/login"}).arr(t)
+	rows := call(t, e.a1, "solcrypt.match", map[string]any{"url": "http://bank.com/login"}).arr(t)
 	insecure := map[string]any{}
 	for _, r := range rows {
 		insecure[r["id"].(string)] = r["insecure"]
@@ -847,31 +847,31 @@ func TestInsecurePage(t *testing.T) {
 	if len(rows) != 2 || insecure[bank] != true || insecure[plain] != nil {
 		t.Fatalf("match rows %v", rows)
 	}
-	for _, r := range call(t, e.a1, "raypass.match", map[string]any{"url": "https://bank.com/login"}).arr(t) {
+	for _, r := range call(t, e.a1, "solcrypt.match", map[string]any{"url": "https://bank.com/login"}).arr(t) {
 		if _, has := r["insecure"]; has {
 			t.Fatalf("https page flagged insecure: %v", r)
 		}
 	}
-	if msg := expectErr(t, raw(e.a1, "raypass.fill", map[string]any{"id": bank, "url": "http://bank.com/login"}, opts{}), 403, "forbidden"); msg != "insecure page" {
+	if msg := expectErr(t, raw(e.a1, "solcrypt.fill", map[string]any{"id": bank, "url": "http://bank.com/login"}, opts{}), 403, "forbidden"); msg != "insecure page" {
 		t.Fatal(msg)
 	}
-	if f := call(t, e.a1, "raypass.fill", map[string]any{"id": bank, "url": "http://bank.com/login", "allow_insecure": true}).obj(t); f["pass"] != "b-pass" {
+	if f := call(t, e.a1, "solcrypt.fill", map[string]any{"id": bank, "url": "http://bank.com/login", "allow_insecure": true}).obj(t); f["pass"] != "b-pass" {
 		t.Fatal("allow_insecure fill")
 	}
-	if f := call(t, e.a1, "raypass.fill", map[string]any{"id": plain, "url": "http://bank.com/login"}).obj(t); f["pass"] != "r-pass" {
+	if f := call(t, e.a1, "solcrypt.fill", map[string]any{"id": plain, "url": "http://bank.com/login"}).obj(t); f["pass"] != "r-pass" {
 		t.Fatal("a login saved for http fills on http")
 	}
-	if f := call(t, e.a1, "raypass.fill", map[string]any{"id": bank, "url": "https://bank.com/login"}).obj(t); f["pass"] != "b-pass" {
+	if f := call(t, e.a1, "solcrypt.fill", map[string]any{"id": bank, "url": "https://bank.com/login"}).obj(t); f["pass"] != "b-pass" {
 		t.Fatal("https fill")
 	}
 	// allow_insecure never lets a URL that does not match through.
-	expectErr(t, raw(e.a1, "raypass.fill", map[string]any{"id": bank, "url": "http://evil.com/", "allow_insecure": true}, opts{}), 403, "forbidden")
+	expectErr(t, raw(e.a1, "solcrypt.fill", map[string]any{"id": bank, "url": "http://evil.com/", "allow_insecure": true}, opts{}), 403, "forbidden")
 }
 
 func TestPurgeDryRunEmptyTrash(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	r := raw(e.a1, "raypass.purge", map[string]any{"all_trash": true}, opts{dry: true})
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	r := raw(e.a1, "solcrypt.purge", map[string]any{"all_trash": true}, opts{dry: true})
 	if r.code != 200 || !strings.Contains(string(r.body), `"ids":[]`) {
 		t.Fatalf("%d %s", r.code, r.body)
 	}
@@ -881,8 +881,8 @@ func TestPurgeDryRunEmptyTrash(t *testing.T) {
 // unlocked again meanwhile; afterwards everything works.
 func TestStaleAnswerDroppedAfterLock(t *testing.T) {
 	e := newEnv(t)
-	call(t, e.a1, "raypass.setup", map[string]any{"password": pw})
-	id, _ := call(t, e.a1, "raypass.add", map[string]any{"type": "login", "name": "synthetic", "pass": "sk-synthetic-test"}).obj(t)["id"].(string)
+	call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+	id, _ := call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "synthetic", "pass": "sk-synthetic-test"}).obj(t)["id"].(string)
 	if id == "" {
 		t.Fatal("no id")
 	}
@@ -890,12 +890,12 @@ func TestStaleAnswerDroppedAfterLock(t *testing.T) {
 		for _, act := range []struct {
 			name string
 			args any
-		}{{"raypass.get", map[string]any{"id": id}}, {"raypass.list", nil}, {"raypass.export", map[string]any{"format": "json"}}} {
+		}{{"solcrypt.get", map[string]any{"id": id}}, {"solcrypt.list", nil}, {"solcrypt.export", map[string]any{"format": "json"}}} {
 			e.a1.afterState = func() {
 				e.a1.afterState = nil
 				e.a1.lock()
 				if relock {
-					call(t, e.a1, "raypass.unlock", map[string]any{"password": pw})
+					call(t, e.a1, "solcrypt.unlock", map[string]any{"password": pw})
 				}
 			}
 			r := raw(e.a1, act.name, act.args, opts{})
@@ -906,8 +906,8 @@ func TestStaleAnswerDroppedAfterLock(t *testing.T) {
 			if msg := expectErr(t, r, 403, "forbidden"); msg != "locked" {
 				t.Fatal(msg)
 			}
-			call(t, e.a1, "raypass.unlock", map[string]any{"password": pw})
-			if got := call(t, e.a1, "raypass.get", map[string]any{"id": id}).obj(t)["pass"]; got != "sk-synthetic-test" {
+			call(t, e.a1, "solcrypt.unlock", map[string]any{"password": pw})
+			if got := call(t, e.a1, "solcrypt.get", map[string]any{"id": id}).obj(t)["pass"]; got != "sk-synthetic-test" {
 				t.Fatalf("after unlock: %v", got)
 			}
 		}

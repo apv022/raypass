@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Runs the pure-Java tests on the JDK (no device, no Android SDK): compiles src/app/raypass/core
-# (which must not import android.*) and test/, then runs app.raypass.test.Main against the shared
+# Runs the pure-Java tests on the JDK (no device, no Android SDK): compiles src/app/solcrypt/core
+# (which must not import android.*) and test/, then runs app.solcrypt.test.Main against the shared
 # vectors in ../testdata/vectors.json and the word list in ../gen/wordlist.txt.
 set -euo pipefail
 cd "$(dirname "$0")"
 OUT=build/test-classes
 rm -rf "$OUT" && mkdir -p "$OUT"
-if grep -rln '^import android\.' src/app/raypass/core; then
-  echo "src/app/raypass/core must not depend on android.*" >&2; exit 1
+if grep -rln '^import android\.' src/app/solcrypt/core; then
+  echo "src/app/solcrypt/core must not depend on android.*" >&2; exit 1
 fi
 # The APK must ship the Go app's suffix list (UrlMatch.BUILTIN is checked against it by the tests).
 grep -q 'cp ../urlmatch/suffixes.txt "$OUT/res-extra/raw/suffixes.txt"' build.sh || {
@@ -16,5 +16,5 @@ grep -q 'cp ../urlmatch/equivalent.txt "$OUT/res-extra/raw/equivalent.txt"' buil
   echo "build.sh must pack ../urlmatch/equivalent.txt as res/raw/equivalent.txt" >&2; exit 1; }
 unset _JAVA_OPTIONS JAVA_TOOL_OPTIONS 2>/dev/null || true
 javac -Xlint:all -Xlint:-options -Xlint:-serial -Xlint:-rawtypes -Xlint:-unchecked --release 8 -d "$OUT" \
-  $(find src/app/raypass/core test -name '*.java')
-java -cp "$OUT" app.raypass.test.Main ..
+  $(find src/app/solcrypt/core test -name '*.java')
+java -cp "$OUT" app.solcrypt.test.Main ..

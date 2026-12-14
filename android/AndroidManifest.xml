@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Raypass for Android: an external Sol app (app id "raypass", scope "feeds"). It talks to Sol's
+<!-- SolCrypt for Android: an external Sol app (app id "solcrypt", scopes "feeds" and "raypass-v1"). It talks to Sol's
      loopback API over plain HTTP on 127.0.0.1 only (network_security_config), keeps no backups
      (allowBackup=false: the cache is ciphertext, but the token is not), and provides an
      AutofillService. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.raypass">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.solcrypt">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- Android 11+ package visibility: without this, Sol is invisible to us and CONNECT fails as
@@ -43,12 +43,12 @@
         <activity android:name=".SettingsActivity" android:exported="true" android:label="@string/settings"
             android:windowSoftInputMode="adjustResize" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
         <activity android:name=".AutofillAuthActivity" android:exported="false" android:excludeFromRecents="true"
-            android:theme="@style/Theme.Raypass.Dialog" android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.SolCrypt.Dialog" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
         <!-- The autofill picker ("Search Raypass"): opened only through the autofill framework's
              authentication intent, never by other apps. -->
         <activity android:name=".AutofillPickActivity" android:exported="false" android:excludeFromRecents="true"
-            android:theme="@style/Theme.Raypass.Dialog" android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.SolCrypt.Dialog" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
         <service android:name=".RaypassAutofillService" android:exported="true" android:label="@string/app_name"
             android:permission="android.permission.BIND_AUTOFILL_SERVICE">

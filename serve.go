@@ -1,4 +1,4 @@
-package raypass
+package solcrypt
 
 import (
 	"embed"
@@ -23,7 +23,7 @@ func (a *App) buildHandler() http.Handler {
 	act := sol.NewActions(a.manifest)
 	a.registerActions(act)
 	if miss := act.Missing(); len(miss) > 0 {
-		panic("raypass: actions without a handler: " + strings.Join(miss, ", "))
+		panic("solcrypt: actions without a handler: " + strings.Join(miss, ", "))
 	}
 	mux.Handle("POST /_sol/actions/", act)
 	mux.HandleFunc("GET /lockstate", a.serveLockState)
