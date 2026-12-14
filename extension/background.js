@@ -104,7 +104,7 @@ async function fillBest(tab, frameId, frameUrl) {
   if (!tab || tab.id === undefined) return;
   let target = frameId === undefined ? pickFrame(tab) : { frameId, url: frameUrl || tab.url };
   if (target.frameId !== 0 && !U.sameSite(target.url, tab.url)) {
-    await toTab(tab.id, target.frameId, { type: 'bg.toast', text: 'Raypass does not fill frames from another site.' });
+    await toTab(tab.id, target.frameId, { type: 'bg.toast', text: 'SolCrypt does not fill frames from another site.' });
     return;
   }
   if (!U.fillable(target.url)) return;
@@ -114,14 +114,14 @@ async function fillBest(tab, frameId, frameUrl) {
   } catch (e) {
     if (isLocked(e)) {
       openPopup();
-      await toTab(tab.id, target.frameId, { type: 'bg.toast', text: 'Raypass is locked. Unlock it from the toolbar.' });
+      await toTab(tab.id, target.frameId, { type: 'bg.toast', text: 'SolCrypt is locked. Unlock it from the toolbar.' });
     } else {
       await toTab(tab.id, target.frameId, { type: 'bg.toast', text: errorOf(e).message });
     }
     return;
   }
   if (!rows?.length) {
-    await toTab(tab.id, target.frameId, { type: 'bg.toast', text: 'No Raypass logins for this site.' });
+    await toTab(tab.id, target.frameId, { type: 'bg.toast', text: 'No SolCrypt logins for this site.' });
   } else if (rows.length === 1) {
     await toTab(tab.id, target.frameId, { type: 'bg.fill', id: rows[0].id });
   } else {
@@ -227,7 +227,7 @@ async function clearClipboard() {
       if (!(await chrome.offscreen.hasDocument?.())) {
         await chrome.offscreen.createDocument({
           url: 'offscreen/offscreen.html', reasons: ['CLIPBOARD'],
-          justification: 'Clear a password Raypass copied once its time is up',
+          justification: 'Clear a password SolCrypt copied once its time is up',
         });
       }
       await chrome.runtime.sendMessage({ type: 'offscreen.clear' });
@@ -255,7 +255,7 @@ async function onContent(m, sender) {
       noteFrame(sender, m);
       return {};
     case 'cs.matches': {
-      if (!frameAllowed(sender)) throw new RaypassError('forbidden', 'Raypass does not fill this frame');
+      if (!frameAllowed(sender)) throw new RaypassError('forbidden', 'SolCrypt does not fill this frame');
       try {
         return { items: (await call('raypass.match', { url: sender.url })) || [] };
       } catch (e) {
@@ -264,7 +264,7 @@ async function onContent(m, sender) {
       }
     }
     case 'cs.fill': {
-      if (!frameAllowed(sender)) throw new RaypassError('forbidden', 'Raypass does not fill this frame');
+      if (!frameAllowed(sender)) throw new RaypassError('forbidden', 'SolCrypt does not fill this frame');
       // allowInsecure: the person clicked "Fill anyway" on the insecure-page warning.
       const args = { id: m.id, url: sender.url };
       if (m.allowInsecure === true) args.allow_insecure = true;
@@ -318,7 +318,7 @@ async function onExt(m) {
       return { save: summary(await getPending(m.tabId)) };
     case 'ext.saveAnswer': {
       const r = await onSaveAnswer(m.tabId, m.token, m.save);
-      if (r.saved) toTab(m.tabId, 0, { type: 'bg.toast', text: 'Saved to Raypass.' });
+      if (r.saved) toTab(m.tabId, 0, { type: 'bg.toast', text: 'Saved to SolCrypt.' });
       toTab(m.tabId, 0, { type: 'bg.hideSave' });
       return r;
     }
@@ -357,7 +357,7 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
-      id: 'raypass-fill', title: 'Fill with Raypass', contexts: ['editable'],
+      id: 'raypass-fill', title: 'Fill with SolCrypt', contexts: ['editable'],
       documentUrlPatterns: ['http://*/*', 'https://*/*'],
     });
   });

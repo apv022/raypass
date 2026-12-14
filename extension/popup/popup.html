@@ -2,20 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Raypass</title>
+<title>SolCrypt</title>
 <link rel="stylesheet" href="../ui/tokens.css">
 <link rel="stylesheet" href="popup.css">
 </head>
 <body>
 <header class="top">
   <img class="logo" src="../icons/icon-32.png" alt="">
-  <div class="brand">Raypass</div>
+  <div class="brand">SolCrypt</div>
   <div class="host muted" id="host"></div>
   <span class="grow"></span>
-  <button class="btn icon" id="open-web" title="Open Raypass" aria-label="Open the Raypass web app">
+  <button class="btn icon" id="open-web" title="Open SolCrypt" aria-label="Open the SolCrypt web app">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h4v4M13 3 7.5 8.5M12 9.5V13H3V4h3.5"/></svg>
   </button>
-  <button class="btn icon" id="lock" title="Lock" aria-label="Lock Raypass">
+  <button class="btn icon" id="lock" title="Lock" aria-label="Lock SolCrypt">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>
   </button>
 </header>
@@ -24,7 +24,7 @@
   <!-- problem: host missing, Sol down, Raypass not installed or not set up -->
   <section id="v-problem" class="view hidden">
     <div class="empty">
-      <div class="empty-title" id="problem-title">Raypass is not reachable</div>
+      <div class="empty-title" id="problem-title">SolCrypt is not reachable</div>
       <div class="muted" id="problem-text"></div>
       <div class="row-actions">
         <button class="btn" id="problem-retry">Try again</button>
@@ -37,7 +37,7 @@
   <section id="v-unlock" class="view hidden">
     <form class="unlock" id="unlock-form" autocomplete="off">
       <img class="unlock-logo" src="../icons/icon-48.png" alt="">
-      <div class="empty-title">Raypass is locked</div>
+      <div class="empty-title">SolCrypt is locked</div>
       <input class="field" type="password" id="master" placeholder="Master password" aria-label="Master password" autocomplete="current-password" spellcheck="false">
       <div class="error" id="unlock-error" role="alert"></div>
       <button class="btn primary wide" type="submit" id="unlock-btn">Unlock</button>

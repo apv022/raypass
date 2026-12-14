@@ -43,9 +43,9 @@ public class AutofillAuthActivity extends BaseActivity {
             if (s != null) {
                 try {
                     repo.saveLogin(s[0], s[1], s[2]);
-                    Toast.makeText(this, "Saved to Raypass", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Saved to SolCrypt", Toast.LENGTH_SHORT).show();
                 } catch (Exception e) {
-                    Toast.makeText(this, "Raypass could not save this login", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, "SolCrypt could not save this login", Toast.LENGTH_LONG).show();
                 }
                 s[2] = null;
             } else {

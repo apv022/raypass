@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Raypass",
-  "short_name": "Raypass",
+  "name": "SolCrypt",
+  "short_name": "SolCrypt",
   "version": "0.1.0",
-  "description": "Fill and save logins from Raypass, the password manager that lives in Sol.",
+  "description": "Fill and save logins from SolCrypt, the password manager that lives in Sol.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAy0suEGvkbKHZP2wJ3ATHEyoMfnA/YRe/0dcSYtsA5AUrFRRsObUWuJUsAKMe4IbCxUZcOwN1lSleVhVOUsoanYD2L86HpmHCiEm6GX7iEWznESqhY/1vLLenbwOQ9eW1o/v/8jXva8iE7Vx7DPRd2DsKpaUf0p/ofPjWV//qC3sr4ClWE3hjmV5rtzutTsGth2R9cOPymDO1zMRNCB3sC7mMNZBhaZVAM8xWw1oKL3CaBNFXxVzzrZXyi9crhhDFo15Q/QbwR9YpNks2QcdUA1zFxJxMThGTAdBpfsGowUIhUIzE+FRm6v19ieT5yMUsaqxJsGQo8o6KOJ58BeFPPwIDAQAB",
   "minimum_chrome_version": "116",
   "icons": {
@@ -35,7 +35,7 @@
     }
   ],
   "action": {
-    "default_title": "Raypass",
+    "default_title": "SolCrypt",
     "default_popup": "popup/popup.html",
     "default_icon": {
       "16": "icons/icon-16.png",
@@ -49,11 +49,11 @@
   "commands": {
     "fill": {
       "suggested_key": { "default": "Ctrl+Shift+L", "mac": "Command+Shift+L" },
-      "description": "Fill the best Raypass login"
+      "description": "Fill the best SolCrypt login"
     },
     "_execute_action": {
       "suggested_key": { "default": "Ctrl+Shift+Y", "mac": "Command+Shift+Y" },
-      "description": "Open Raypass"
+      "description": "Open SolCrypt"
     }
   }
 }

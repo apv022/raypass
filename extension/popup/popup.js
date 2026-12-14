@@ -85,7 +85,7 @@ async function copy(text, what, secret) {
 function problem(title, text, help) {
   $('problem-title').textContent = title;
   $('problem-text').textContent = text;
-  $('problem-help').textContent = help === 'web' ? 'Open Raypass' : 'Set up';
+  $('problem-help').textContent = help === 'web' ? 'Open SolCrypt' : 'Set up';
   $('problem-help').onclick = () => help === 'web' ? openWeb() : chrome.runtime.openOptionsPage();
   show('problem');
 }
@@ -93,17 +93,17 @@ function problem(title, text, help) {
 function showError(e) {
   switch (e.code) {
     case 'host_missing':
-      return problem('Connect the extension', 'The Raypass native host is not installed on this computer. Run raypass-native install once.', 'options');
+      return problem('Connect the extension', 'The SolCrypt native host is not installed on this computer. Run raypass-native install once.', 'options');
     case 'unavailable':
       return problem('Sol is not running', 'Start Sol on this computer (run sol), then try again.', 'options');
     case 'sol_not_found':
       return problem('Sol not found', 'Install Sol, then run raypass-native install again so the host can find it.', 'options');
     case 'not_installed':
-      return problem('Raypass is not in Sol', 'Install the Raypass app in Sol (sol app install).', 'options');
+      return problem('SolCrypt is not in Sol', 'Install the SolCrypt app in Sol (sol app install).', 'options');
     case 'approval_required':
       return problem('Approval needed', e.message, 'web');
     default:
-      return problem('Raypass is not reachable', e.message, 'options');
+      return problem('SolCrypt is not reachable', e.message, 'options');
   }
 }
 
@@ -390,7 +390,7 @@ async function start() {
     return;
   }
   if (st.clip_clear > 0) clipSeconds = st.clip_clear;
-  if (!st.initialized) return problem('Set up Raypass', 'Create your vault in the Raypass web app first.', 'web');
+  if (!st.initialized) return problem('Set up SolCrypt', 'Create your vault in the SolCrypt web app first.', 'web');
   if (st.locked) { showUnlock(); loadSave(); return; }
   await showMain();
 }

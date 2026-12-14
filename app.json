@@ -1,6 +1,6 @@
 {
   "id": "raypass",
-  "name": "Raypass",
+  "name": "SolCrypt",
   "version": "0.1.0",
   "description": "A password manager: logins, notes, cards, identities and crypto wallets, end-to-end encrypted between your devices.",
   "exec": "raypass",

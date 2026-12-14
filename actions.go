@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/apv022/raypass/gen"
-	"github.com/apv022/raypass/port"
-	"github.com/apv022/raypass/totp"
-	"github.com/apv022/raypass/urlmatch"
-	"github.com/apv022/raypass/vault"
 	"github.com/apv022/sol/sdk/go/crdt"
 	"github.com/apv022/sol/sdk/go/sol"
+	"github.com/apv022/solcrypt/gen"
+	"github.com/apv022/solcrypt/port"
+	"github.com/apv022/solcrypt/totp"
+	"github.com/apv022/solcrypt/urlmatch"
+	"github.com/apv022/solcrypt/vault"
 )
 
 // Every action: Sol-Self only, then drain the feeds (fresh), then (vault actions, setup, unlock,

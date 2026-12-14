@@ -133,19 +133,19 @@
     return e;
   }
 
-  /** The Raypass mark: a key-ring "ray" glyph, drawn with DOM calls (no markup strings). */
+  /** The SolCrypt key mark, drawn with DOM calls. */
   function mark() {
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 16 16');
-    const c = document.createElementNS(NS, 'circle');
-    c.setAttribute('cx', '5.5'); c.setAttribute('cy', '8'); c.setAttribute('r', '3');
-    c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#1D1D1F'); c.setAttribute('stroke-width', '2');
-    const p = document.createElementNS(NS, 'path');
-    p.setAttribute('d', 'M8.5 8H14M12 8v2.5M14 8v2');
-    p.setAttribute('fill', 'none'); p.setAttribute('stroke', '#1D1D1F'); p.setAttribute('stroke-width', '2');
-    p.setAttribute('stroke-linecap', 'round');
-    svg.append(c, p);
+    const bg = document.createElementNS(ns, 'rect');
+    bg.setAttribute('width', '16'); bg.setAttribute('height', '16');
+    bg.setAttribute('rx', '3'); bg.setAttribute('fill', '#000');
+    const key = document.createElementNS(ns, 'path');
+    key.setAttribute('d', 'M7.5 3a2 2 0 1 1 0 4a2 2 0 1 1 0-4zm0 4v5.5m0-2h2.5m-2.5 1.5h1.5');
+    key.setAttribute('fill', 'none'); key.setAttribute('stroke', '#fff');
+    key.setAttribute('stroke-width', '1.3'); key.setAttribute('stroke-linecap', 'round');
+    svg.append(bg, key);
     return svg;
   }
 
@@ -162,8 +162,8 @@
       if (!b) {
         b = el('button', 'icon');
         b.type = 'button';
-        b.title = 'Raypass';
-        b.setAttribute('aria-label', 'Fill with Raypass');
+        b.title = 'SolCrypt';
+        b.setAttribute('aria-label', 'Fill with SolCrypt');
         b.tabIndex = -1;
         b.append(mark());
         b.addEventListener('mousedown', (e) => e.preventDefault()); // keep the field's focus
@@ -224,7 +224,7 @@
     panelField = field;
     panel = el('div', 'panel');
     panel.setAttribute('role', 'listbox');
-    panel.append(el('div', 'note', 'Raypass…'));
+    panel.append(el('div', 'note', 'SolCrypt…'));
     ui().append(panel);
     positionPanel();
     const r = await ask({ type: 'cs.matches' });
@@ -233,14 +233,14 @@
     if (!r.ok) {
       panel.append(el('div', 'note', explain(r.error)));
     } else if (r.locked) {
-      panel.append(el('div', 'note', 'Raypass is locked.'));
+      panel.append(el('div', 'note', 'SolCrypt is locked.'));
       const b = el('button', 'row', 'Unlock from the toolbar');
       b.addEventListener('click', (e) => { if (e.isTrusted) { ask({ type: 'cs.openPopup' }); closePanel(); } });
       panel.append(b);
     } else if (!r.items.length) {
       panel.append(el('div', 'note', 'No logins for this site.'));
     } else {
-      panel.append(el('div', 'head', 'Raypass'));
+      panel.append(el('div', 'head', 'SolCrypt'));
       for (const it of r.items.slice(0, 20)) {
         const b = el('button', 'row');
         b.type = 'button';
@@ -294,14 +294,14 @@
 
   function explain(err) {
     switch (err?.code) {
-      case 'host_missing': return 'The Raypass native host is not installed. See the extension options.';
+      case 'host_missing': return 'The SolCrypt native host is not installed. See the extension options.';
       case 'unavailable': return 'Sol is not running.';
       case 'forbidden':
-        if (err.message === 'locked') return 'Raypass is locked.';
-        if (err.message === 'insecure page') return 'This page is not secure: Raypass did not fill it.';
-        return 'Raypass does not fill here.';
-      case 'not_installed': return 'Raypass is not installed in Sol.';
-      default: return err?.message || 'Raypass is not available.';
+        if (err.message === 'locked') return 'SolCrypt is locked.';
+        if (err.message === 'insecure page') return 'This page is not secure: SolCrypt did not fill it.';
+        return 'SolCrypt does not fill here.';
+      case 'not_installed': return 'SolCrypt is not installed in Sol.';
+      default: return err?.message || 'SolCrypt is not available.';
     }
   }
 
@@ -362,7 +362,7 @@
     hideBar();
     bar = el('div', 'bar');
     bar.setAttribute('role', 'dialog');
-    bar.setAttribute('aria-label', 'Save login to Raypass');
+    bar.setAttribute('aria-label', 'Save login to SolCrypt');
     const title = el('div', 'title');
     const badge = el('span', 'badge');
     badge.append(mark());
@@ -379,10 +379,10 @@
       yes.disabled = no.disabled = true;
       const r = await ask({ type: 'cs.saveAnswer', token: save.token, save: ok });
       if (!ok) { hideBar(); return; }
-      if (r.ok) { hideBar(); toast(r.created === false ? 'Password updated in Raypass.' : 'Saved to Raypass.'); return; }
+      if (r.ok) { hideBar(); toast(r.created === false ? 'Password updated in SolCrypt.' : 'Saved to SolCrypt.'); return; }
       yes.disabled = no.disabled = false;
       sub.textContent = r.error?.message === 'locked'
-        ? 'Raypass is locked: unlock it from the toolbar, then save there or here.'
+        ? 'SolCrypt is locked: unlock it from the toolbar, then save there or here.'
         : explain(r.error);
       if (r.error?.message === 'locked') ask({ type: 'cs.openPopup' });
     };

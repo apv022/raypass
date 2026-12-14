@@ -92,7 +92,7 @@ final class Bio {
     }
 
     private static BiometricPrompt prompt(Activity a, String subtitle) {
-        BiometricPrompt.Builder b = new BiometricPrompt.Builder(a).setTitle("Raypass").setSubtitle(subtitle);
+        BiometricPrompt.Builder b = new BiometricPrompt.Builder(a).setTitle("SolCrypt").setSubtitle(subtitle);
         if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
         b.setNegativeButton("Use master password", a.getMainExecutor(), new android.content.DialogInterface.OnClickListener() {
             public void onClick(android.content.DialogInterface d, int w) {}
@@ -169,8 +169,7 @@ final class Bio {
                     }
 
                     @Override public void onAuthenticationError(int code, CharSequence msg) {
-                        if (code == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED || code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED
-                                || code == BiometricPrompt.BIOMETRIC_ERROR_NEGATIVE_BUTTON) {
+                        if (code == BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED || code == BiometricPrompt.BIOMETRIC_ERROR_CANCELED) {
                             done.failed("");
                         } else {
                             done.failed(String.valueOf(msg));

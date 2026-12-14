@@ -75,7 +75,7 @@ public class RaypassAutofillService extends AutofillService {
                 // Mutable: the framework adds the AssistStructure to it. Explicit, so that is safe.
                 IntentSender sender = PendingIntent.getActivity(this, requestCode(), i,
                         PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_MUTABLE).getIntentSender();
-                b.setAuthentication(p.ids(), sender, presentation(this, "Unlock Raypass", "to fill this code"));
+                b.setAuthentication(p.ids(), sender, presentation(this, "Unlock SolCrypt", "to fill this code"));
             }
             SaveInfo si = saveInfo(p, prev);
             if (si != null) b.setSaveInfo(si);
@@ -197,7 +197,7 @@ public class RaypassAutofillService extends AutofillService {
      */
     static Dataset loginDataset(Context c, AutofillParser p, Item it) {
         String user = it.str("user"), pass = it.str("pass");
-        Dataset.Builder d = new Dataset.Builder(presentation(c, it.name(), user.isEmpty() ? "Raypass" : user));
+        Dataset.Builder d = new Dataset.Builder(presentation(c, it.name(), user.isEmpty() ? "SolCrypt" : user));
         d.setId("i:" + it.id);
         boolean set = false;
         if (p.form.username != null && !user.isEmpty()) {
@@ -226,8 +226,8 @@ public class RaypassAutofillService extends AutofillService {
                 PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE).getIntentSender();
         String where = p.url.startsWith("androidapp://") ? "this app" : "this site";
         Dataset.Builder d = new Dataset.Builder(locked
-                ? presentation(c, "Unlock Raypass", "then pick a login for " + where)
-                : presentation(c, "Search Raypass", "pick a login for " + where));
+                ? presentation(c, "Unlock SolCrypt", "then pick a login for " + where)
+                : presentation(c, "Search SolCrypt", "pick a login for " + where));
         d.setId("pick");
         for (FormFields.Field f : p.form.all()) {
             if (f == p.form.newPassword) continue;
@@ -325,7 +325,7 @@ public class RaypassAutofillService extends AutofillService {
                 cb.onSuccess();
             } catch (Exception e) {
                 Log.w(TAG, "autofill save failed: " + e.getClass().getSimpleName());
-                cb.onFailure("Raypass could not save this login");
+                cb.onFailure("SolCrypt could not save this login");
             }
             return;
         }
@@ -336,6 +336,6 @@ public class RaypassAutofillService extends AutofillService {
             cb.onSuccess(PendingIntent.getActivity(this, requestCode(), i, PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE).getIntentSender());
             return;
         }
-        cb.onFailure("Unlock Raypass, then save again");
+        cb.onFailure("Unlock SolCrypt, then save again");
     }
 }

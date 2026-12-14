@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apv022/raypass/vault"
+	"github.com/apv022/solcrypt/vault"
 )
 
 func load(t *testing.T, name string) []byte {

@@ -24,7 +24,7 @@ native host registration as separate upgrade surfaces. Retain legacy readers and
 packages/commands only for a documented transition. Do not deploy or cut over a real vault in
 the implementation sweep.
 
-- [ ] **Source first.** Rebase the tested white-key branding and Go module/import rename onto
+- [x] Source patch applied. make check, build, extension, Brave 38 + 43, Java 62 and debug APK passed. Removed a reference to a non-public biometric constant on SDK 35. **Source first.** Rebase the tested white-key branding and Go module/import rename onto
   the current working branch. Verify desktop, extension and Android builds. This phase does
   not change vault addresses, grants, signatures, permission behavior, or saved key references.
 - [ ] **One vault through the ID change.** Coordinate the Sol contract before changing the

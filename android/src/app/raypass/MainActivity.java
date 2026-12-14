@@ -108,10 +108,10 @@ public class MainActivity extends BaseActivity {
             shown = s;
             invalidateOptionsMenu();
             switch (s) {
-                case NOT_CONNECTED: setContentView(scroll(connectView())); setTitle("Raypass"); break;
-                case WAITING: setContentView(scroll(waitingView())); setTitle("Raypass"); break;
-                case SETUP: setContentView(scroll(unlockView(true))); setTitle("Raypass"); break;
-                case LOCKED: setContentView(scroll(unlockView(false))); setTitle("Raypass"); break;
+                case NOT_CONNECTED: setContentView(scroll(connectView())); setTitle("SolCrypt"); break;
+                case WAITING: setContentView(scroll(waitingView())); setTitle("SolCrypt"); break;
+                case SETUP: setContentView(scroll(unlockView(true))); setTitle("SolCrypt"); break;
+                case LOCKED: setContentView(scroll(unlockView(false))); setTitle("SolCrypt"); break;
                 case UNLOCKED: setContentView(vaultView()); setTitle("Vault"); break;
             }
         }
@@ -137,7 +137,7 @@ public class MainActivity extends BaseActivity {
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         TextView logo = Ui.text(this, "🔑", 48, R.color.text);
         col.addView(logo);
-        TextView t = Ui.title(this, "Raypass");
+        TextView t = Ui.title(this, "SolCrypt");
         t.setGravity(Gravity.CENTER);
         col.addView(t, Ui.matchWrap(this, 8));
         TextView sub = Ui.text(this, "A password manager that syncs through your own Sol. Sol carries only ciphertext between your devices; your master password never leaves this phone.\n\nRaypass needs the Sol app on this phone. Connect once and approve it in Sol.", 15, R.color.text2);
@@ -160,7 +160,7 @@ public class MainActivity extends BaseActivity {
         banner = Ui.text(this, "Reading your vault from Sol…", 15, R.color.text2);
         banner.setGravity(Gravity.CENTER);
         col.addView(banner, Ui.matchWrap(this, 16));
-        TextView note = Ui.text(this, "Raypass reads your keys from Sol before it offers to create a vault, so a phone never starts a second vault next to the one you already have.", 13, R.color.text2);
+        TextView note = Ui.text(this, "SolCrypt reads your keys from Sol before it offers to create a vault, so a phone never starts a second vault next to the one you already have.", 13, R.color.text2);
         note.setGravity(Gravity.CENTER);
         col.addView(note, Ui.matchWrap(this, 16));
         Button again = Ui.flat(this, "Connect again");
@@ -187,7 +187,7 @@ public class MainActivity extends BaseActivity {
         return new Intent("app.sol.action.CONNECT")
                 .setPackage(SOL_PACKAGE)
                 .putExtra("app_id", "raypass")
-                .putExtra("name", "Raypass")
+                .putExtra("name", "SolCrypt")
                 .putExtra("description", "Password manager. Stores your vault, encrypted on this phone, in your Sol feeds.")
                 .putExtra("scopes", new String[]{"feeds"});
     }
@@ -202,11 +202,11 @@ public class MainActivity extends BaseActivity {
         }
         String err = data == null ? "canceled" : String.valueOf(data.getStringExtra("error"));
         switch (err) {
-            case "denied": return "You did not allow Raypass in Sol.";
+            case "denied": return "You did not allow SolCrypt in Sol.";
             case "not_set_up": return "Sol is not set up yet. Open Sol, set it up, then connect.";
             case "canceled": return "Connecting was canceled.";
-            case "not_for_result": return "Sol did not see who asked. Update Raypass and Sol, then connect again.";
-            default: return "Sol could not connect Raypass (" + err + ").";
+            case "not_for_result": return "Sol did not see who asked. Update SolCrypt and Sol, then connect again.";
+            default: return "Sol could not connect SolCrypt (" + err + ").";
         }
     }
 

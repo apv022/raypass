@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Raypass</string>
+    <string name="app_name">SolCrypt</string>
     <string name="generator">Generator</string>
-    <string name="settings">Raypass settings</string>
-    <string name="autofill_unlock">Unlock Raypass</string>
+    <string name="settings">SolCrypt settings</string>
+    <string name="autofill_unlock">Unlock SolCrypt</string>
 </resources>

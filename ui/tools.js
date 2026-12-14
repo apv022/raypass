@@ -179,7 +179,7 @@ function drawSettings(focus) {
         <label class="opt"><span class="opt-text">From</span><select id="imp-format">
           <option value="auto">Detect automatically</option><option value="bitwarden_json">Bitwarden (JSON)</option><option value="bitwarden_csv">Bitwarden (CSV)</option>
           <option value="chrome_csv">Chrome, Edge, Brave (CSV)</option><option value="firefox_csv">Firefox (CSV)</option><option value="1password_csv">1Password (CSV)</option>
-          <option value="keepass_csv">KeePass, KeePassXC (CSV)</option><option value="lastpass_csv">LastPass (CSV)</option><option value="protonpass_json">Proton Pass (.zip or .csv)</option><option value="raypass_json">Raypass (JSON)</option><option value="raypass_encrypted">Raypass (encrypted)</option></select></label>
+          <option value="keepass_csv">KeePass, KeePassXC (CSV)</option><option value="lastpass_csv">LastPass (CSV)</option><option value="protonpass_json">Proton Pass (.zip or .csv)</option><option value="raypass_json">SolCrypt (JSON)</option><option value="raypass_encrypted">SolCrypt (encrypted)</option></select></label>
         <div class="opt"><span class="opt-text">File<small id="imp-name">JSON, CSV or zip exported from your old password manager</small></span><button type="button" data-s="pick"><sol-icon name="upload"></sol-icon>Choose file…</button></div>
         <input type="file" id="imp-file" accept=".json,.csv,.txt,.zip,application/json,text/csv,application/zip" hidden>
       </div>
@@ -187,7 +187,7 @@ function drawSettings(focus) {
       <div class="group">
         <div class="opt"><span class="opt-text">Format</span><div class="segmented" role="group" aria-label="Export format">
           <button type="button" data-exp="encrypted" aria-pressed="true">Encrypted</button><button type="button" data-exp="json" aria-pressed="false">JSON</button><button type="button" data-exp="csv" aria-pressed="false">CSV</button></div></div>
-        <div class="opt"><span class="opt-text" id="exp-note">Protected with a password you choose. Import it into Raypass on any device.</span><button type="button" data-s="export"><sol-icon name="download"></sol-icon>Export…</button></div>
+        <div class="opt"><span class="opt-text" id="exp-note">Protected with a password you choose. Import it into SolCrypt on any device.</span><button type="button" data-s="export"><sol-icon name="download"></sol-icon>Export…</button></div>
       </div>
       <h3 class="group-title">Keyboard</h3>
       <div class="group keys">
@@ -210,7 +210,7 @@ function drawSettings(focus) {
 
 let expFormat = 'encrypted';
 const EXP_NOTES = {
-  encrypted: 'Protected with a password you choose. Import it into Raypass on any device.',
+  encrypted: 'Protected with a password you choose. Import it into SolCrypt on any device.',
   json: 'Not encrypted: everything, passwords included, in plain text. Delete the file when you are done.',
   csv: 'Not encrypted: logins as a spreadsheet other password managers can import. Delete the file when you are done.',
 };

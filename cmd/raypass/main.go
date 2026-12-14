@@ -10,8 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/apv022/raypass"
 	"github.com/apv022/sol/sdk/go/sol"
+	"github.com/apv022/solcrypt"
 )
 
 func main() {

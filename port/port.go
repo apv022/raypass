@@ -15,7 +15,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/apv022/raypass/vault"
+	"github.com/apv022/solcrypt/vault"
 )
 
 // Formats accepted by Import.

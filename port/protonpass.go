@@ -28,7 +28,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/apv022/raypass/vault"
+	"github.com/apv022/solcrypt/vault"
 )
 
 // Zip limits. Only data.json is ever decompressed (attachments are not imported), so the bytes

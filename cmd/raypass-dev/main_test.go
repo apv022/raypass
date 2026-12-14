@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apv022/raypass"
-	"github.com/apv022/raypass/vault"
 	"github.com/apv022/sol/sdk/go/sol/memsol"
+	"github.com/apv022/solcrypt"
+	"github.com/apv022/solcrypt/vault"
 )
 
 // TestSeed: the dev vault sets up and every seed item is accepted.

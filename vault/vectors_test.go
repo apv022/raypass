@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apv022/raypass/totp"
 	"github.com/apv022/sol/sdk/go/crdt"
+	"github.com/apv022/solcrypt/totp"
 )
 
 var update = flag.Bool("update", false, "rewrite testdata/vectors.json")

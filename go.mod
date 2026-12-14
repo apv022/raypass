@@ -1,4 +1,4 @@
-module github.com/apv022/raypass
+module github.com/apv022/solcrypt
 
 go 1.26.0
 

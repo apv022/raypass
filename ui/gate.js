@@ -51,8 +51,8 @@ const svgHtml = (n) => html`${svg(n, 18)}`;
 export function showSetup(onDone) {
   render($('gate'), html`<form class="gate-card" id="setup" autocomplete="off" novalidate>
     <div class="gate-icon"><img src="/icon.svg" alt="" width="72" height="72"></div>
-    <h1>Welcome to Raypass</h1>
-    <p class="gate-sub">Choose a master password. It is the only key to your vault: nobody, not even Raypass, can recover it if you forget it.</p>
+    <h1>Welcome to SolCrypt</h1>
+    <p class="gate-sub">Choose a master password. It is the only key to your vault: nobody, not even SolCrypt, can recover it if you forget it.</p>
     <div class="gate-fields">
       ${pwField('pw', 'Master password', { auto: 'new-password', autofocus: true })}
       ${meterHtml()}
@@ -104,7 +104,7 @@ export function showUnlock(onDone) {
   const n = state.status?.items;
   render($('gate'), html`<form class="gate-card" id="unlock" autocomplete="off">
     <div class="gate-icon locked"><img src="/icon.svg" alt="" width="72" height="72"></div>
-    <h1>Raypass is locked</h1>
+    <h1>SolCrypt is locked</h1>
     <p class="gate-sub">${typeof n === 'number' && n > 0 ? `Enter your master password to open ${n === 1 ? '1 item' : n + ' items'}.` : 'Enter your master password.'}</p>
     <div class="gate-fields">${pwField('pw', 'Master password', { autofocus: true })}</div>
     <p class="form-err" role="alert"></p>

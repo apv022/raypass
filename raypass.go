@@ -25,9 +25,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/apv022/raypass/vault"
 	"github.com/apv022/sol/sdk/go/crdt"
 	"github.com/apv022/sol/sdk/go/sol"
+	"github.com/apv022/solcrypt/vault"
 )
 
 // ManifestJSON is the app's app.json.

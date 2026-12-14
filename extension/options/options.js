@@ -32,12 +32,12 @@ async function test() {
   $('f-sol').textContent = r.host.sol || 'not found';
   if (r.error) {
     $('f-vault').textContent = r.error.message;
-    setStatus('warn', r.error.code === 'unavailable' ? 'Host installed, but Sol is not running.' : 'Host installed, Raypass answered with an error.');
+    setStatus('warn', r.error.code === 'unavailable' ? 'Host installed, but Sol is not running.' : 'Host installed, SolCrypt answered with an error.');
     return;
   }
   const st = r.status || {};
   $('f-vault').textContent = !st.initialized ? 'not set up yet' : st.locked ? `locked · ${st.items ?? '?'} items` : `unlocked · ${st.items ?? '?'} items`;
-  setStatus('ok', 'Connected to Raypass.');
+  setStatus('ok', 'Connected to SolCrypt.');
 }
 
 $('test').addEventListener('click', test);

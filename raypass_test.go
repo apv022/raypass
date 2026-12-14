@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/apv022/raypass/vault"
 	"github.com/apv022/sol/sdk/go/sol"
 	"github.com/apv022/sol/sdk/go/sol/memsol"
+	"github.com/apv022/solcrypt/vault"
 )
 
 const testIter = 1000 // tests lower the KDF cost; production refuses fewer than 100 000 rounds

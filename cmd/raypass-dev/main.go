@@ -23,10 +23,10 @@ import (
 	"os/signal"
 	"strings"
 
-	"github.com/apv022/raypass"
-	"github.com/apv022/raypass/vault"
 	"github.com/apv022/sol/sdk/go/sol"
 	"github.com/apv022/sol/sdk/go/sol/memsol"
+	"github.com/apv022/solcrypt"
+	"github.com/apv022/solcrypt/vault"
 )
 
 // Password is the dev vault's master password.

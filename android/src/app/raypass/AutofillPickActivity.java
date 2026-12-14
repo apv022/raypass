@@ -78,7 +78,7 @@ public class AutofillPickActivity extends BaseActivity {
             return;
         }
         if (!repo.session().initialized()) {
-            Toast.makeText(this, "Open Raypass to set up your vault first", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Open SolCrypt to set up your vault first", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
@@ -223,7 +223,7 @@ public class AutofillPickActivity extends BaseActivity {
                 repo.commit(v.rememberUrl(it.id, url, System.currentTimeMillis()));
             } catch (Exception e) {
                 // Filling still works; only the link for next time is missing.
-                Toast.makeText(this, "Raypass could not remember this login for " + label, Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "SolCrypt could not remember this login for " + label, Toast.LENGTH_LONG).show();
             }
         }
         RecentFills.record(url, it.id, SystemClock.elapsedRealtime());

@@ -536,7 +536,7 @@ async function boot() {
   let st;
   try { st = await rp('status'); } catch (e) {
     if (isLocked(e)) return;
-    render($('gate'), html`<div class="gate-card"><div class="gate-icon"><img src="/icon.svg" alt="" width="72" height="72"></div><h1>Raypass is not reachable</h1><p class="gate-sub">${e?.message || String(e)}</p><button class="primary large wide" type="button" id="retry">Try again</button></div>`);
+    render($('gate'), html`<div class="gate-card"><div class="gate-icon"><img src="/icon.svg" alt="" width="72" height="72"></div><h1>SolCrypt is not reachable</h1><p class="gate-sub">${e?.message || String(e)}</p><button class="primary large wide" type="button" id="retry">Try again</button></div>`);
     setMode('error');
     $('retry').addEventListener('click', boot);
     return;

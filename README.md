@@ -1,4 +1,6 @@
-# Raypass
+# SolCrypt
+
+SolCrypt is the new display name for Raypass. Existing installs, vaults, and integrations keep the `raypass` app ID, CLI and action namespace, and Android package `app.raypass`. No data migration is required for this branding change.
 
 Raypass is a password manager built as a [Sol](https://github.com/apv022/sol) app. It keeps your
 logins, secure notes, cards, identities and crypto wallets in a vault that is encrypted on your
@@ -61,7 +63,7 @@ The threat model is spelled out in [design/DESIGN.md](design/DESIGN.md).
 
 ## Download
 
-Prebuilt binaries are on the [Releases page](https://github.com/apv022/raypass/releases): the
+Prebuilt binaries are on the [Releases page](https://github.com/apv022/solcrypt/releases): the
 desktop app and native host for Linux, macOS and Windows (amd64 and arm64), the browser extension
 for Chrome-family browsers and Firefox, the Android APK, and `SHA256SUMS`. Unpack the archive for
 your platform and follow its `INSTALL.txt` (`sol app install raypass-app`, then

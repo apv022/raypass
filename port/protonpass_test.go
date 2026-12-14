@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/apv022/raypass/vault"
+	"github.com/apv022/solcrypt/vault"
 )
 
 // protonZip builds a Proton Pass export zip the way Proton Pass lays it out.
