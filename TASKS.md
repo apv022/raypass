@@ -16,6 +16,38 @@ Results on 2026-12-13: make check pass; make extension pass; make browser-test i
 Chromium 158.0.8127.0 (RAYPASS_BROWSER set): PASS 38 extension/test, PASS 43 ui/test, and ui/test
 passed again on two more runs.
 
+## Full SolCrypt migration (supersedes cosmetic-only rebrand)
+
+New installs and public integration use SolCrypt: repository and Go module `apv022/solcrypt`,
+CLI, Sol app ID and `solcrypt.*` actions, and new install metadata. Plan a new Android package and
+native host registration as separate upgrade surfaces. Retain legacy readers and the old
+packages/commands only for a documented transition. Do not deploy or cut over a real vault in
+the implementation sweep.
+
+- [ ] **Source first.** Rebase the tested white-key branding and Go module/import rename onto
+  the current working branch. Verify desktop, extension and Android builds. This phase does
+  not change vault addresses, grants, signatures, permission behavior, or saved key references.
+- [ ] **One vault through the ID change.** Coordinate the Sol contract before changing the
+  manifest: action names must match the app ID, and signed feed addresses and app data are
+  bound to it. Use either an explicit old-vault migration with verified encrypted
+  recovery or a narrowly scoped compatibility bridge preserving the current authoritative
+  records. Never create a blank vault because the new namespace has no records. Keep
+  original keyring IDs, item IDs, stamps, tombstones, and encrypted originals recoverable.
+  Test dedupe, interrupted migration, two devices, offline old clients, and rollback.
+  Prevent old and new clients from writing two independent vaults.
+- [ ] **Keep v1 readable.** Freeze the v1 AAD/HMAC domain strings, export discriminator and
+  import identifiers used by old vaults and backups. Only a versioned new format may
+  change those literals. Run shared Go/Java vectors and restore a legacy encrypted fixture.
+- [ ] **Client upgrade.** A new Android package is a separate install with its own grants,
+  storage, Keystore and autofill settings, even with the same signer. Pair/regrant and prove
+  existing vault unlock, item counts, autofill, biometric re-enrollment and rollback before
+  removing the old APK. For extension/native host, keep extension IDs for in-place updates
+  or document reinstallation; overlap native host registrations with unchanged allowed origins
+  and allowed actions, then test Chromium and Firefox fill/save in both version orders.
+- [ ] Test old and new action callers against the same synthetic vault: status, add/get, lock,
+  denied scope, secret redaction, approval, no duplicate writes, and recovery. Update all
+  actual consumers, docs and commands only after the compatibility path is agreed.
+
 ## Physical vault recovery smoke
 
 APV confirmed vault recovery on Dec 13. The report does not specify the recovery method;
