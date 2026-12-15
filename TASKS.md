@@ -97,3 +97,7 @@ Left:
 - Try long press on a real phone screen once (the tests only fake the touch events).
 - Decide whether ui/test should stay in the binary: `//go:embed ui` also serves it (true before
   this pass), so the synthetic fixture ships with the app.
+
+## v0.3.0 candidate on 8c2e3b5
+
+The new key mark covers the app, launcher and extension. No vault format or identity change. Local make check passed. Chromium passed 38 extension and 43 UI cases. All 62 Java cases and the disposable Raygent synthetic vault save, read, lock and unlock test passed. Android 14 emulator upgraded from beta 5 and opened with the same application ID and signing certificate. Existing physical vault migration, recovery and Android autofill remain unverified. Do not reset an existing vault.
