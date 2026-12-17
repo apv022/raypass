@@ -913,3 +913,26 @@ func TestStaleAnswerDroppedAfterLock(t *testing.T) {
 		}
 	}
 }
+
+// A shared login does not make differing second-factor settings duplicates.
+func TestEncryptedImportKeepsDistinctItemFields(t *testing.T) {
+	src, dst := newEnv(t), newEnv(t)
+	for _, e := range []*env{src, dst} {
+		call(t, e.a1, "solcrypt.setup", map[string]any{"password": pw})
+		call(t, e.a1, "solcrypt.add", map[string]any{"type": "login", "name": "Synthetic", "user": "test", "totp": "JBSWY3DPEHPK3PXP"})
+	}
+	call(t, src.a1, "solcrypt.add", map[string]any{"type": "login", "name": "Synthetic", "user": "test", "totp": "GEZDGNBVGY3TQOJQ"})
+	out := call(t, src.a1, "solcrypt.export", map[string]any{"format": "encrypted", "password": pw}).obj(t)
+	args := map[string]any{"data": out["data"], "password": pw}
+	before := len(dst.feedBodies(t, FeedVault))
+	expectErr(t, raw(dst.a1, "solcrypt.import", map[string]any{"data": out["data"], "password": "wrong synthetic password"}, opts{}), 400, "bad_request")
+	if len(dst.feedBodies(t, FeedVault)) != before {
+		t.Fatal("failed decryption changed vault")
+	}
+	if got := call(t, dst.a1, "solcrypt.import", args).obj(t)["imported"]; got != float64(1) {
+		t.Fatal("expected one distinct item")
+	}
+	if got := call(t, dst.a1, "solcrypt.import", args).obj(t)["imported"]; got != float64(0) {
+		t.Fatal("retry wrote duplicates")
+	}
+}

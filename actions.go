@@ -870,7 +870,7 @@ func mustJSON(v any) json.RawMessage {
 // dupKey identifies an item for import de-duplication: an import never adds an exact copy of
 // an item that is already in the vault (or earlier in the same file).
 func dupKey(it vault.Item) string {
-	b, _ := json.Marshal([]any{it.Type, it.Name, it.User, it.Pass, it.URLs, it.Notes, it.Number, it.Seed, it.Privkey})
+	b, _ := json.Marshal([]any{it.Type, it.Input()})
 	return string(b)
 }
 

@@ -271,3 +271,28 @@ func TestCSVExportDefusesFormulas(t *testing.T) {
 		t.Fatal("a leading ' that is not a guard must stay")
 	}
 }
+
+// This fixture was written by the Raypass exporter at b51db16, before the
+// SolCrypt rename. A round trip through the current writer cannot detect a
+// coordinated drift in both the reader and writer's v1 identifiers.
+func TestRestoreLegacyEncryptedExport(t *testing.T) {
+	data := load(t, "raypass-v1-encrypted.json")
+	if Detect(data) != RaypassEncrypted {
+		t.Fatal("legacy encrypted export was not recognized")
+	}
+	if r, err := Import(Auto, data, "wrong-fixture-password", vault.MinIter); err == nil || len(r.Items) != 0 {
+		t.Fatal("legacy export was accepted with the wrong password")
+	}
+	r, err := Import(Auto, data, "fixture-export-password", vault.MinIter)
+	if err != nil || r.Format != RaypassEncrypted || r.Skipped != 0 || len(r.Items) != 2 {
+		t.Fatal("legacy encrypted export did not restore two items", err)
+	}
+	login, note := r.Items[0], r.Items[1]
+	if login.ID != "0000000000000091" || login.Type != vault.TypeLogin || login.User != "test-only" ||
+		login.Pass != "not-a-real-secret" || len(login.URLs) != 1 || login.URLs[0] != "https://example.invalid/" {
+		t.Fatal("legacy login did not round-trip through the v1 reader")
+	}
+	if note.ID != "0000000000000092" || note.Type != vault.TypeNote || note.Notes != "restores across the rebrand" {
+		t.Fatal("legacy note did not round-trip through the v1 reader")
+	}
+}

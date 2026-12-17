@@ -90,6 +90,29 @@ final class CryptoTest {
             eq(Json.str(f, "data", ""), Crypto.b64(c), "export ciphertext");
         }});
 
+        test("legacy Raypass v1 export decrypts after the SolCrypt rename", new T.Case() { public void run() throws Exception {
+            byte[] fixture = Files.readAllBytes(Paths.get(root, "port", "testdata", "raypass-v1-encrypted.json"));
+            Map<String, Object> file = Json.obj(Json.parse(new String(fixture, StandardCharsets.UTF_8)));
+            Map<String, Object> kdf = Json.obj(file.get("kdf"));
+            byte[] key = Crypto.deriveKey("fixture-export-password", Crypto.unb64(Json.str(kdf, "salt", "")),
+                    (int) Json.num(kdf, "iter", 0));
+            byte[] plain = null;
+            try {
+                plain = Crypto.open(key, Crypto.unb64(Json.str(file, "nonce", "")),
+                        Crypto.unb64(Json.str(file, "data", "")), Crypto.AAD_EXPORT);
+                Map<String, Object> doc = Json.obj(Json.parse(new String(plain, StandardCharsets.UTF_8)));
+                check(Json.num(doc, "raypass", 0) == 1, "v1 discriminator");
+                List<Map<String, Object>> items = new ArrayList<>();
+                for (Map<String, Object> item : Json.objects(doc.get("items"))) items.add(item);
+                eq(2, items.size(), "item count");
+                eq("0000000000000091", Json.str(items.get(0), "id", ""), "legacy login ID");
+                eq("0000000000000092", Json.str(items.get(1), "id", ""), "legacy note ID");
+            } finally {
+                Arrays.fill(key, (byte) 0);
+                if (plain != null) Arrays.fill(plain, (byte) 0);
+            }
+        }});
+
         test("vectors: TOTP codes", new T.Case() { public void run() throws Exception {
             int n = 0;
             for (Map<String, Object> t : Json.objects(vec[0].get("totp"))) {
