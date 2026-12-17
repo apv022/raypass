@@ -115,3 +115,4 @@ reviewer per APV. Both jobs use the Android SDK's explicit sdkmanager
 path. Verified these environment secrets by name only: ANDROID_STORE_B64, ANDROID_STORE_PASS,
 ANDROID_STORE_ALIAS and CHANNEL_KEY_B64. Preserve existing identities.
 Confirm the Android upgrade on a physical device. No release cut here.
+CI uses the same hosted Android SDK and D8 as Signed Latest after Maven Central returned HTTP 429 downloading the fallback Android jar.

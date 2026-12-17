@@ -17,9 +17,14 @@ jobs:
         run: make check
       - name: Android toolchain
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q aapt zipalign apksigner
-          android/toolchain.sh
+          "${ANDROID_HOME:?}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          tc="$RUNNER_TEMP/android"
+          mkdir -p "$tc"
+          ln -s "$ANDROID_HOME/platforms/android-35/android.jar" "$tc/android.jar"
+          ln -s "$tools/lib/d8.jar" "$tc/r8.jar"
+          echo "$tools" >> "$GITHUB_PATH"
+          echo "TC=$tc" >> "$GITHUB_ENV"
       - name: Android tests and build
         run: |
           android/test.sh
