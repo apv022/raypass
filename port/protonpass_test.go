@@ -243,3 +243,24 @@ func TestProtonPassHostile(t *testing.T) {
 		t.Fatalf("cyclic folders: %v %+v", err, r)
 	}
 }
+
+func TestProtonZipRejectsDuplicatePayload(t *testing.T) {
+	var buf bytes.Buffer
+	w := zip.NewWriter(&buf)
+	for _, content := range []string{"first synthetic payload", "second synthetic payload"} {
+		entry, err := w.Create(protonDataJSON)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := entry.Write([]byte(content)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	out, err := protonDataFromZip(buf.Bytes())
+	if err == nil || out != nil || !strings.Contains(err.Error(), "multiple data.json entries") {
+		t.Fatal("ambiguous backup was not rejected")
+	}
+}

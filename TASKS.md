@@ -76,6 +76,11 @@ settings, checks that a wrong password leaves the feed unchanged, and verifies r
 do not add duplicates. The Go race suite and Linux/Windows/macOS vet passed. This does
 not verify physical Android migration or Autofill.
 
+## Proton Pass ZIP validation
+
+Reject archives with more than one canonical data.json entry rather than
+silently importing the last copy. Synthetic ZIP regression covers ambiguity.
+
 ## Physical vault recovery smoke
 
 APV confirmed vault recovery on Dec 13. The report does not specify the recovery method;

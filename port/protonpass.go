@@ -70,6 +70,9 @@ func protonDataFromZip(data []byte) ([]byte, error) {
 		case protonDataPGP:
 			return nil, errProtonEncrypted
 		case protonDataJSON:
+			if entry != nil {
+				return nil, Error("the Proton Pass export has multiple data.json entries")
+			}
 			entry = f
 		}
 	}
