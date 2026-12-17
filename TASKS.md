@@ -103,3 +103,12 @@ Left:
 The new key mark covers the app, launcher and extension. No vault format or identity change. Local make check passed. Chromium passed 38 extension and 43 UI cases. All 62 Java cases and the disposable Raygent synthetic vault save, read, lock and unlock test passed. Android 14 emulator upgraded from beta 5 and opened with the same application ID and signing certificate. Existing physical vault migration, recovery and Android autofill remain unverified. Do not reset an existing vault.
 
 v0.3.0 ddbfcd5 published as Latest. All 15 assets downloaded and verified against the signed release. Next-push workflow pinned to Sol d257ae9 passed actionlint. Hosted promotion unverified and blocked pending ANDROID_STORE_B64, ANDROID_STORE_PASS, ANDROID_STORE_ALIAS and CHANNEL_KEY_B64.
+
+## Signed Latest
+
+The read-only workflow_dispatch preflight verifies the published channel and
+runs source checks. Only a qualifying default-branch push can publish.
+Local make check and signed v0.3.0 asset verification passed. Repository
+Actions secrets still missing: ANDROID_STORE_B64, ANDROID_STORE_PASS,
+ANDROID_STORE_ALIAS and CHANNEL_KEY_B64. Preserve existing identities.
+Confirm the Android upgrade on a physical device. No release cut here.
