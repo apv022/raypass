@@ -2,7 +2,10 @@ package app.solcrypt.test;
 
 import static app.solcrypt.test.T.*;
 
+import app.solcrypt.core.AutofillPick;
 import app.solcrypt.core.Clock;
+import app.solcrypt.core.Item;
+import app.solcrypt.core.Totp;
 import app.solcrypt.core.Crypto;
 import app.solcrypt.core.Json;
 import app.solcrypt.core.Keyring;
@@ -110,6 +113,40 @@ final class CryptoTest {
             } finally {
                 Arrays.fill(key, (byte) 0);
                 if (plain != null) Arrays.fill(plain, (byte) 0);
+            }
+        }});
+
+        // Ciphertext from the fresh Go vault in TestLegacyBackupToFill after backup restore.
+        test("restored Go feeds keep distinct picker logins through lock", new T.Case() { public void run() throws Exception {
+            byte[] fixture = Files.readAllBytes(Paths.get(root, "testdata", "restored-feeds.json"));
+            Map<String, Object> feeds = Json.obj(Json.parse(new String(fixture, StandardCharsets.UTF_8)));
+            final Session session = new Session(new Clock("android"));
+            for (Object body : Json.objects(feeds.get("keys"))) session.addKeysBody(body);
+            for (Object body : Json.objects(feeds.get("vault"))) session.addVaultBody(body);
+            throwsA(Crypto.WrongPasswordException.class, new T.Case() { public void run() throws Exception {
+                session.unlock("incorrect");
+            }}, "wrong password");
+            String url = "https://example.invalid/login";
+            for (int attempt = 0; attempt < 2; attempt++) {
+                check(session.vault() == null, "locked before unlock");
+                session.unlock("correct horse battery staple");
+                try {
+                    eq(0, session.corrupt(), "feed decryption");
+                    List<Item> hits = session.vault().match(url);
+                    eq(2, hits.size(), "both logins match");
+                    eq(0, session.vault().match("https://other.invalid").size(), "unrelated host");
+                    String selected = "00000000000000a2";
+                    List<Item> ranked = AutofillPick.rank(hits, url, null, selected);
+                    eq(selected, ranked.get(0).id, "recent choice first");
+                    eq("00000000000000a1", ranked.get(1).id, "other choice retained");
+                    String[] expected = {"13721207", "945913"};
+                    for (int i = 0; i < ranked.size(); i++) {
+                        Item item = session.vault().get(ranked.get(i).id);
+                        check(expected[i].equals(Totp.parse(item.str("totp")).code(1795514400000L)), "selected code");
+                    }
+                } finally {
+                    session.lock();
+                }
             }
         }});
 

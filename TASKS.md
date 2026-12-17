@@ -81,6 +81,22 @@ not verify physical Android migration or Autofill.
 Reject archives with more than one canonical data.json entry rather than
 silently importing the last copy. Synthetic ZIP regression covers ambiguity.
 
+## Legacy backup through fill
+
+TestLegacyBackupToFill imports testdata/raypass-totp-v1.json from the b51db16
+Raypass exporter. Both logins use the same seed with different algorithms,
+digits and periods. The test checks failed imports and retries against feed
+counts, reopens locked, restores into a fresh vault and checks selected codes,
+peer denial, URL rejection and explicit HTTP confirmation. The Java suite
+reads testdata/restored-feeds.json, a snapshot of the encrypted keys and vault
+feeds from the restored stage, and checks lock, unlock and picker ranking.
+
+Disposable Sol a2e4901d CLI and native host checks passed for both imports.
+The two-device loopback suite passed all nine checks. Chromium policy blocked
+loading the unpacked extension, so replay Cancel and Fill anyway in an approved
+browser profile. Physical Android upgrade, grants, biometric enrollment and
+Autofill selection remain open. Keep the old install and vault intact.
+
 ## Physical vault recovery smoke
 
 APV confirmed vault recovery on Dec 13. The report does not specify the recovery method;
