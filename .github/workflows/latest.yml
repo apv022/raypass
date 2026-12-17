@@ -53,6 +53,7 @@ jobs:
         run: make check
       - run: solcrypt/android/test.sh
   release:
+    environment: release
     needs: preflight
     permissions:
       contents: write
