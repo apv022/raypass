@@ -9,6 +9,36 @@ keep this list current in the same commit as the work, and delete a task when it
 Report on finishing: final SHA, checks run with counts, remaining risks, manual phone steps,
 and anything Sol (Codex) must pin or provide.
 
+## Android Autofill on GrapheneOS
+
+APV selected SolCrypt as the default Autofill service on a Pixel 9a running
+GrapheneOS. Manual copy/paste works. No matching login, Search SolCrypt or
+Unlock SolCrypt appeared on any tested sign-in, including native LinkedIn.
+The installed APK version was not reported.
+
+The shared Android dropdown used a TwoLineListItem that RemoteViews rejects.
+Keep both lines in a supported TextView. All rows use this presentation,
+including the picker when there is no package match and the locked prompt.
+The service still offers a dropdown only. The LinkedIn domain table ranks
+choices in the picker and never authorizes a native app match on its own.
+
+Android 15 emulator framework check on the two APKs returned false for the
+old TwoLineListItem and true for the replacement TextView. The software
+emulator's system watchdog interrupted startup before a full sign-in could
+be tested. The reported device version and request delivery remain unknown.
+
+- [ ] Physical check with an approved build. Record the SolCrypt version,
+  GrapheneOS build and keyboard. On a fresh native LinkedIn sign-in focus
+  the identifier and password in turn. Expect Unlock SolCrypt while locked
+  and Search SolCrypt while unlocked, even without a linked login. Cancel
+  and confirm nothing fills. On a disposable account, choose a synthetic
+  login with Remember unchecked and verify no link. Repeat with Remember
+  checked and verify that only the chosen login joins the app's matches on
+  the next sign-in. A search box should have no login suggestions.
+- [ ] Repeat on a controlled HTTPS sign-in in a supported browser using
+  Android Autofill. Check the focused origin and an unrelated iframe.
+  Record only whether rows appeared, never form values or credentials.
+
 ## Browser extension onboarding
 
 - [x] Put a version-matched Chromium ZIP in Settings → Browser extension.

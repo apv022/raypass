@@ -297,9 +297,11 @@ public class RaypassAutofillService extends AutofillService {
     }
 
     static RemoteViews presentation(Context c, String title, String sub) {
-        RemoteViews r = new RemoteViews(c.getPackageName(), android.R.layout.simple_list_item_2);
-        r.setTextViewText(android.R.id.text1, title);
-        r.setTextViewText(android.R.id.text2, sub);
+        // Android inflates this in another process. simple_list_item_2 uses
+        // TwoLineListItem, which RemoteViews rejects even though its parent
+        // RelativeLayout is allowed. Keep both lines in one supported TextView.
+        RemoteViews r = new RemoteViews(c.getPackageName(), android.R.layout.simple_list_item_1);
+        r.setTextViewText(android.R.id.text1, title + "\n" + sub);
         return r;
     }
 

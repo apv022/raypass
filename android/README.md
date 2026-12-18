@@ -30,7 +30,7 @@ framework and `javax.crypto` only: no Gradle, no AndroidX, no third-party code.
   with custom fields; trash, restore, delete forever. `FLAG_SECURE` on every window.
 - **Generator**: characters or EFF words (`../gen/wordlist.txt`, the EFF large list, packed as `res/raw/wordlist`),
   entropy computed like the Go app.
-- **Autofill** (`SolCryptAutofillService`): finds username/password/one-time-code fields from
+- **Autofill** (`RaypassAutofillService`): finds username/password/one-time-code fields from
   autofill hints, HTML attributes, input types and id/hint words; offers logins matching
   `androidapp://<package>`, or the web domain reported by a known browser (URL rules, the
   suffix list `../urlmatch/suffixes.txt` and the equivalent domains `../urlmatch/equivalent.txt`,
@@ -72,6 +72,16 @@ crypto, keyring, entries, CRDT map and HLC, item model, TOTP, URL matching, auto
 heuristics, generator, session. `src/app/solcrypt/` is the Android side. `test/` is a tiny
 `main()` test runner (JUnit would be a third-party library).
 
+### Autofill presentation regression
+
+After building with the SDK and D8, run `android/test-autofill.sh emulator-5554`
+with the serial of a disposable Android 15 emulator. Set `TC` to the same
+toolchain directory containing `android.jar` and `r8.jar`. The script loads
+the built APK and a small test in the emulator shell. It does not install
+the APK, switch services or open a vault. It checks the dropdown layout
+against Android's RemoteViews filter after a parcel round trip. A physical
+sign-in test is still needed to verify request delivery and selection.
+
 ## Install and connect
 
 1. Install Sol on the phone and set it up.
@@ -105,9 +115,10 @@ Settings screen, once the vault is unlocked.
 - **Nothing happens when tapping an entry / "Unlock SolCrypt" fails.** SolCrypt needs Sol
   installed and set up, and SolCrypt connected to it (open SolCrypt: it says so if it is not).
   Your vault is read from the cache on the phone, so unlocking works offline once it has synced.
-- **The suggestion appears in the dropdown, not above the keyboard.** That is expected: SolCrypt
-  uses the dropdown under the field, which works with every keyboard; it offers no keyboard
-  (inline) suggestions.
+- **Where to look.** Focus a sign-in field and look for Android’s dropdown
+  under the field. SolCrypt does not request inline keyboard suggestions.
+  Even without a linked login, a recognized username or password field should
+  offer **Search SolCrypt** or, for a locked vault, **Unlock SolCrypt**.
 - **A sign-in over two screens** (username, then password): the username screen offers just the
   username; the password screen then lists the same login first. If you typed the username
   yourself, "Save to SolCrypt?" appears after the password screen with both.
@@ -123,6 +134,5 @@ Settings screen, once the vault is unlocked.
   need androidx's Slice format).
 - The app → domain table is not pinned to the apps' signing certificates (they are not
   verified here), so it only orders the picker; it never fills an app by itself.
-- Not tested on a device or emulator in this environment (none available); it compiles against
-  API 34, every API above 26 is guarded by a version check (checked by compiling against the
-  API 26 framework), and the logic below the UI is covered by `test.sh`.
+- Verify the full dropdown and picker flow on physical GrapheneOS. See the
+  Android Autofill checklist in [TASKS.md](../TASKS.md).

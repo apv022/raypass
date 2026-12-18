@@ -4,6 +4,7 @@ import static app.solcrypt.test.T.*;
 
 import app.solcrypt.core.AppDomains;
 import app.solcrypt.core.AutofillPick;
+import app.solcrypt.core.AutofillTarget;
 import app.solcrypt.core.Clock;
 import app.solcrypt.core.FormFields;
 import app.solcrypt.core.Item;
@@ -66,6 +67,31 @@ final class AutofillPickTest {
             eq(AutofillPick.WORD, AutofillPick.score(AutofillPick.rank(w.logins(), "androidapp://com.example.shop", "com.example.shop", null).get(0),
                     "androidapp://com.example.shop", "com.example.shop", null), "package words");
             check(!v.match(url).isEmpty() && v.match(url).size() == 1, "the table never makes a match by itself");
+        }});
+
+        test("autofill: native LinkedIn fields allow a picker but require an explicit app link", new T.Case() { public void run() throws Exception {
+            String pkg = "com.linkedin.android";
+            FormFields.Field user = new FormFields.Field("user"), pass = new FormFields.Field("pass");
+            user.hint = "Email or phone";
+            user.inputType = 1;
+            pass.inputType = 0x81;
+            pass.focused = true;
+            pass.webDomain = "linkedin.com";
+            AutofillTarget.Target app = AutofillTarget.resolve(pkg, Arrays.asList(user, pass));
+            eq("androidapp://" + pkg, app.url, "native app cannot assert a web origin");
+            FormFields.Form form = FormFields.parse(app.fields);
+            check(form.username == user && form.password == pass, "both fields detected");
+            Vault v = new Vault(new Clock("d"));
+            String id = add(v, "Synthetic", "https://linkedin.com");
+            check(v.match(app.url).isEmpty(), "no automatic app match");
+            eq(AutofillPick.APP_DOMAIN, AutofillPick.score(v.get(id), app.url, pkg, null), "picker suggestion only");
+            v.rememberUrl(id, app.url, 10);
+            eq(id, v.match(app.url).get(0).id, "linked choice");
+            check(v.match("androidapp://com.other.android").isEmpty(), "other apps stay unlinked");
+            FormFields.Field search = new FormFields.Field("search");
+            search.hint = "Search people";
+            search.inputType = 1;
+            check(!FormFields.parse(Arrays.asList(search)).fillable(), "no login on a search screen");
         }});
 
         test("autofill: Remember for <app> links the login, once", new T.Case() { public void run() throws Exception {
