@@ -1,11 +1,7 @@
-// The options page: how to install the native host (with this browser's own extension ID in the
-// command) and a connection test that walks the whole path: extension, host, sol, SolCrypt.
+// Test the connection from the extension itself. Registration stays local
+// and uses the helper’s built-in extension allowlist.
 const $ = (id) => document.getElementById(id);
-const firefox = chrome.runtime.getURL('').startsWith('moz-extension:');
-
-$('cmd').textContent = firefox
-  ? 'solcrypt-native install'
-  : `solcrypt-native install --extension-id ${chrome.runtime.id}`;
+$('cmd').textContent = 'solcrypt-native install';
 
 function setStatus(kind, text) {
   $('dot').className = 'dot ' + kind;

@@ -1,6 +1,8 @@
 # SolCrypt. Standard library Go and Sol's SDK only; no Node, no build step for the UIs.
 
 GO ?= go
+VERSION := $(shell sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' app.json | head -1)
+NATIVE_FLAGS := -trimpath -ldflags "-s -w -X main.version=$(VERSION)"
 EXE := $(shell $(GO) env GOEXE)
 
 .PHONY: raygent-roundtrip check build dev browser-test extension package wordlist clean
@@ -20,7 +22,7 @@ raygent-roundtrip:
 # bin/solcrypt (the Sol app) and bin/solcrypt-native (the browser extension's native host).
 build:
 	$(GO) build -trimpath -o bin/solcrypt$(EXE) ./cmd/solcrypt
-	$(GO) build -trimpath -o bin/solcrypt-native$(EXE) ./cmd/solcrypt-native
+	$(GO) build $(NATIVE_FLAGS) -o bin/solcrypt-native$(EXE) ./cmd/solcrypt-native
 
 # The UI against an in-memory Sol: one person, two devices, a seeded vault.
 dev:
@@ -42,6 +44,9 @@ package:
 	$(GO) build -trimpath -o build/solcrypt-app/solcrypt$(EXE) ./cmd/solcrypt
 	sed 's/"exec": "solcrypt"/"exec": "solcrypt$(EXE)"/' app.json > build/solcrypt-app/app.json
 	cp ui/icon.svg build/solcrypt-app/icon.svg
+ifeq ($(shell $(GO) env GOOS),linux)
+	$(GO) build $(NATIVE_FLAGS) -o build/solcrypt-app/solcrypt-native ./cmd/solcrypt-native
+endif
 	@echo "Install with: sol app install build/solcrypt-app"
 
 # Replace gen/wordlist.txt (a generated fallback when the EFF list could not be fetched) with the

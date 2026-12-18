@@ -166,6 +166,36 @@ function drawSettings(focus) {
         <label class="opt"><span class="opt-text">Clear copied secrets<small>Only if the clipboard still holds them</small></span><select data-set="clip_clear">${opt(CLIP, st.clip_clear ?? 30, 's')}</select></label>
         <div class="opt"><span class="opt-text">Lock now<small>Ctrl+L</small></span><button type="button" data-s="lock"><sol-icon name="lock"></sol-icon>Lock</button></div>
       </div>
+      <h3 class="group-title">Browser extension</h3>
+      <details class="group browser-setup">
+        <summary>Save and fill passwords in Brave or Chromium</summary>
+        <div class="opt col">
+          <strong>1. Add SolCrypt to your browser</strong>
+          <label>Browser <select id="ext-browser"><option value="brave">Brave</option><option value="chromium">Chromium</option><option value="chrome">Chrome</option></select></label>
+          <button type="button" data-s="extension" class="tinted"><sol-icon name="download"></sol-icon>Download extension ZIP</button>
+          <small id="ext-status" role="status">From this SolCrypt build. Already installed? Skip to Test connection.</small>
+          <span>Unzip into a permanent folder. Open <code id="ext-page">brave://extensions</code>, turn on Developer mode, choose <b>Load unpacked</b> and select the folder containing manifest.json. Review the permissions before accepting.</span>
+        </div>
+        <div class="opt col">
+          <strong>2. Test connection</strong>
+          <span>Open the SolCrypt extension’s <b>Details → Extension options → Test connection</b>. Only the extension can check the helper. If connected to your existing vault, skip to step 3.</span>
+          <span>If the helper is missing on Linux, run this once in a terminal on the computer running the browser. It registers only the selected browser and remembers the local Sol paths.</span>
+          <code id="ext-register"></code>
+          <small>Viewing remotely? Never run this on the vault server. First pair Sol on this desktop and confirm your existing items in local SolCrypt. Do not create a new vault.</small>
+          <details>
+            <summary>Linux package missing the helper?</summary>
+            <span>With Go 1.27.5 or newer, extract this small source ZIP into its own permanent folder. Open a terminal in that folder and run the command shown after download. No full Linux archive required.</span>
+            <button type="button" data-s="helper">Download helper source</button>
+            <small id="helper-status" role="status"></small>
+            <code id="helper-build"></code>
+          </details>
+          <span>Restart the browser and test again. If Sol is unavailable, start it locally. If the vault is locked, unlock it in SolCrypt.</span>
+        </div>
+        <div class="opt col">
+          <strong>3. Check save and fill</strong>
+          <span>Sign in to a trusted HTTPS test site with a test account. Choose <b>Save</b> in the SolCrypt prompt and check the new item in your vault. Sign out, return to the login form and choose the saved login from the SolCrypt field icon.</span>
+        </div>
+      </details>
       <h3 class="group-title">Master password</h3>
       <form class="group pwchange" id="pwchange" autocomplete="off">
         <div class="opt col">${pwField('old', 'Current master password')}</div>
@@ -202,6 +232,7 @@ function drawSettings(focus) {
       </div>
     </div></div>`);
   const f = $('pwchange');
+  updateBrowserGuide();
   wireReveal(f);
   const m = f.querySelector('.meter');
   f.elements.new.addEventListener('input', () => meter(m, f.elements.new.value));
@@ -288,9 +319,59 @@ async function changePassword(f) {
   } finally { btn.disabled = false; btn.textContent = 'Change password'; }
 }
 
+// This is inert text even on localhost. A forwarded vault cannot identify
+// the desktop running the browser and must never register a host remotely.
+function updateBrowserGuide() {
+  const browser = $('ext-browser').value;
+  const build = $('helper-build');
+  if (build.dataset.version) build.textContent = 'GOWORK=off go build -buildvcs=false -trimpath -ldflags "-s -w -X main.version=' + build.dataset.version + '" -o solcrypt-native . && ./solcrypt-native register ' + browser;
+  $('ext-page').textContent = browser === 'brave' ? 'brave://extensions' : 'chrome://extensions';
+  $('ext-register').textContent = '"${SOL_DIR:-$HOME/.local/share/sol}/apps/solcrypt/solcrypt-native" register ' + browser;
+}
+
+async function downloadExtension(button) {
+  const helper = button.dataset.s === 'helper';
+  const status = $(helper ? 'helper-status' : 'ext-status');
+  button.disabled = true;
+  status.textContent = 'Checking the ZIP…';
+  try {
+    if (!globalThis.crypto?.subtle) {
+      status.textContent = 'Open SolCrypt over HTTPS or on localhost to verify the download.';
+      return;
+    }
+    const r = await rp('browser_extension', helper ? { helper_source: true } : {});
+    const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+    const hex = Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
+    if (!button.isConnected) return;
+    if (!bytes.length || hex !== r.sha256 || !/^\d+\.\d+\.\d+$/.test(r.version)) {
+      status.textContent = 'Verification failed. No file was downloaded.';
+      return;
+    }
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+    a.href = url;
+    a.download = helper ? 'solcrypt-native-' + r.version + '-source.zip' : 'solcrypt-extension-' + r.version + '-chrome.zip';
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (helper) {
+      $('helper-build').dataset.version = r.version;
+      updateBrowserGuide();
+    }
+    status.textContent = 'Version ' + r.version + ' · SHA-256 checked · ' + hex;
+  } catch {
+    status.textContent = 'Could not verify the matching ZIP. Check your Sol connection and try again.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function wireSettings(root) {
   root.addEventListener('change', async (e) => {
     if (state.view.kind !== 'settings') return;
+    if (e.target.id === 'ext-browser') updateBrowserGuide();
     const k = e.target.dataset.set;
     if (k) {
       const r = await act('settings', { [k]: +e.target.value });
@@ -315,6 +396,7 @@ function wireSettings(root) {
     }
     const s = e.target.closest('[data-s]');
     if (!s) return;
+    if (s.dataset.s === 'extension' || s.dataset.s === 'helper') downloadExtension(s);
     if (s.dataset.s === 'lock') lockNow();
     if (s.dataset.s === 'pick') $('imp-file').click();
     if (s.dataset.s === 'export') doExport();

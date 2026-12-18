@@ -83,6 +83,7 @@ func (a *App) registerActions(act *sol.Actions) {
 		})
 	}
 	handle("solcrypt.status", false, a.actStatus)
+	handle("solcrypt.browser_extension", false, a.browserExtension)
 	handle("solcrypt.setup", true, a.actSetup)
 	handle("solcrypt.unlock", true, a.actUnlock)
 	handle("solcrypt.lock", false, a.actLock)

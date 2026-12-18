@@ -25,6 +25,7 @@ export function install(win) {
   const held = new Map();   // action → [deliver()]
   const holding = new Set();
   const calls = [];         // action names only (never arguments: they may hold secrets)
+  const extension = { version: '1.2.3', data: 'YWJj', sha256: 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' };
   const clip = [];          // clipboard writes
   const streams = [];       // FakeES instances
 
@@ -36,6 +37,7 @@ export function install(win) {
 
   function answer(action, a = {}) {
     const name = action.replace(/^solcrypt\./, '');
+    if (name === 'browser_extension') return { status: 200, body: extension };
     if (name === 'status') return { status: 200, body: status() };
     if (name === 'unlock') {
       if (a.password !== PASSWORD) return err(401, 'unauthorized', 'wrong password');
@@ -112,7 +114,7 @@ export function install(win) {
   });
 
   return {
-    calls, clip,
+    calls, clip, extension,
     get locked() { return locked; },
     /** The vault locks in the app (auto-lock, another client): /lockstate says so. */
     lock() { setLocked(true); },

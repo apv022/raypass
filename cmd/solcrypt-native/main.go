@@ -26,12 +26,18 @@ import (
 )
 
 // version is the host's version, reported by the host-local "ping" action.
-const version = "0.1.0"
+var version = "dev"
 
 func main() {
 	args := os.Args[1:]
 	if len(args) > 0 {
 		switch args[0] {
+		case "register":
+			if err := register(args[1:], os.Stdout); err != nil {
+				fmt.Fprintln(os.Stderr, "solcrypt-native:", err)
+				os.Exit(1)
+			}
+			return
 		case "install":
 			os.Exit(installCmd(args[1:], os.Stdout, os.Stderr))
 		case "uninstall":
@@ -55,6 +61,8 @@ func main() {
 
 const usage = `solcrypt-native: the native messaging host of the SolCrypt browser extension.
 
+  solcrypt-native register brave|chromium|chrome
+      register only this Linux desktop browser after checking the local vault
   solcrypt-native install [--extension-id ID]... [--firefox-id ID] [--path BIN] [--all]
       write the host manifests for Chrome, Chromium, Brave, Edge, Vivaldi and Firefox
       (Linux, macOS; prints the registry commands on Windows). By default only browsers

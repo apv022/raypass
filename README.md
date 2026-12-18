@@ -110,6 +110,40 @@ master password once Sol has synced the `keys` feed. To build for another platfo
 
 ## Browser extension
 
+In **Settings → Browser extension**, choose Brave, Chromium or Chrome. Download the
+ZIP from your trusted SolCrypt app over HTTPS or localhost. The app checks its
+manifest version and public ID, and the browser compares SHA-256 before saving.
+Trust comes from your installed build. The digest checks transfer integrity.
+Unzip to a permanent folder, open `brave://extensions` or `chrome://extensions`,
+enable Developer mode and use **Load unpacked** on the folder containing
+`manifest.json`. Respect managed browser policies.
+
+In extension options, click **Test connection**. If it already sees the right
+vault, skip registration. On Linux the SolCrypt app package includes the helper.
+Run this in the browser user's local terminal, replacing `brave` with `chromium`
+or `chrome` as needed. Start that browser once first.
+
+```sh
+"${SOL_DIR:-$HOME/.local/share/sol}/apps/solcrypt/solcrypt-native" register brave
+```
+
+For a remote vault, pair Sol on the browser desktop and check your existing
+items locally first. Never run registration on the remote server or create a
+second vault. The command checks local vault status and writes a manifest for
+the chosen browser plus Sol paths if missing. It preserves conflicting files.
+Custom browser profile locations and sandboxed browser packages may need a
+different setup. For a build without the helper, expand **Linux package missing
+the helper?** in Settings. Extract the versioned helper source ZIP in its own
+permanent folder and run the displayed command there with Go 1.27.5 or newer.
+It builds only the helper using the standard library.
+
+Restart the browser, test the connection again, sign in with a test account
+on a trusted HTTPS site, choose **Save**, then sign out and select the saved
+login from the SolCrypt field icon. Only extension options can report the
+browser connection.
+
+### Building from source
+
 The extension holds no keys and no secrets. A native messaging host, `solcrypt-native`, runs
 `sol do solcrypt.<action>` as you, so Sol's own sign-in is the gate.
 

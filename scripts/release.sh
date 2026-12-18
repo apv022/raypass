@@ -38,7 +38,8 @@ for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 wi
   d=$DIST/stage/$name
   mkdir -p "$d/solcrypt-app"
   GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "$d/solcrypt-app/solcrypt$exe" ./cmd/solcrypt
-  GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w" -o "$d/solcrypt-native$exe" ./cmd/solcrypt-native
+  GOOS=$os GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$V" -o "$d/solcrypt-native$exe" ./cmd/solcrypt-native
+  if [ "$os" = linux ]; then cp "$d/solcrypt-native" "$d/solcrypt-app/solcrypt-native"; fi
   sed "s/\"exec\": \"solcrypt\"/\"exec\": \"solcrypt$exe\"/" app.json > "$d/solcrypt-app/app.json"
   cp ui/icon.svg "$d/solcrypt-app/icon.svg"
   cp README.md LICENSE "$d/"
@@ -54,7 +55,9 @@ SolCrypt $V ($os/$arch)
    Raypass registration, and authorize SolCrypt on a compatible Sol. Never run
    setup for an existing vault. Stop if the original records are missing.
 
-2. Browser extension: install the extension (Chrome/Brave/Edge: solcrypt-extension-$V-chrome.zip,
+2. For Brave or Chromium on Linux, open Settings > Browser extension in SolCrypt.
+   Follow the local registration steps on the browser desktop only.
+   For other browsers, install the extension (Chrome/Brave/Edge: solcrypt-extension-$V-chrome.zip,
    Firefox: solcrypt-extension-$V-firefox.zip; see extension/README.md in the source), then put
    solcrypt-native$exe somewhere permanent and run once:
 

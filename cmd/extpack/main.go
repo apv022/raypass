@@ -10,33 +10,23 @@
 //
 // Invariants: the zips are reproducible (sorted entries, fixed times); tests, docs and dot files
 // stay out; every file the manifest names exists; the manifest's public key gives the
-// extension ID the native host allows by default (chromeID).
+// extension ID the native host allows by default (browserzip.ChromeID).
 //
 //	go run ./cmd/extpack [-src extension] [-out build]
 package main
 
 import (
-	"archive/zip"
-	"bytes"
-	"crypto/sha256"
-	"encoding/base64"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
-	"io/fs"
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
 	"strings"
-	"time"
-)
 
-// chromeID is the extension ID that the manifest's "key" yields; cmd/solcrypt-native allows it
-// by default.
-const chromeID = "nophamhaahdfdhocbagichcklnlnngdi"
+	"github.com/apv022/solcrypt/internal/browserzip"
+)
 
 // geckoID is the Firefox add-on id (design/DESIGN.md: raypass@raypass.app).
 const geckoID = "raypass@raypass.app"
@@ -44,9 +34,6 @@ const geckoID = "raypass@raypass.app"
 // firefoxMin is the oldest Firefox the extension supports: the current ESR line, which has MV3
 // background module scripts, storage.session and the scripting of host permissions we use.
 const firefoxMin = "128.0"
-
-// zipTime is the modification time of every entry, so two packs of the same tree are equal.
-var zipTime = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 
 func main() {
 	src := flag.String("src", "extension", "the extension source folder")
@@ -67,10 +54,10 @@ func pack(src, out string) error {
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return fmt.Errorf("manifest.json: %w", err)
 	}
-	if id, err := idFromKey(str(m["key"])); err != nil || id != chromeID {
-		return fmt.Errorf("manifest key gives extension ID %q, want %q (%v)", id, chromeID, err)
+	if id, err := browserzip.IDFromKey(str(m["key"])); err != nil || id != browserzip.ChromeID {
+		return fmt.Errorf("manifest key gives extension ID %q, want %q (%v)", id, browserzip.ChromeID, err)
 	}
-	files, err := sourceFiles(src)
+	files, err := browserzip.Files(os.DirFS(src))
 	if err != nil {
 		return err
 	}
@@ -91,7 +78,7 @@ func pack(src, out string) error {
 		{"solcrypt-extension-chrome.zip", raw},
 		{"solcrypt-extension-firefox.zip", ff},
 	} {
-		b, err := zipTree(src, files, z.manifest)
+		b, err := browserzip.Pack(os.DirFS(src), files, z.manifest)
 		if err != nil {
 			return err
 		}
@@ -105,58 +92,6 @@ func pack(src, out string) error {
 }
 
 func str(v any) string { s, _ := v.(string); return s }
-
-// idFromKey computes a Chrome extension ID: the first 16 bytes of SHA-256 of the DER public key,
-// written in hex with the digits 0-f mapped to the letters a-p.
-func idFromKey(key string) (string, error) {
-	der, err := base64.StdEncoding.DecodeString(key)
-	if err != nil || len(der) == 0 {
-		return "", errors.New("manifest has no valid base64 \"key\"")
-	}
-	sum := sha256.Sum256(der)
-	h := hex.EncodeToString(sum[:16])
-	var b strings.Builder
-	for _, c := range h {
-		if c >= '0' && c <= '9' {
-			b.WriteRune('a' + (c - '0'))
-		} else {
-			b.WriteRune('k' + (c - 'a'))
-		}
-	}
-	return b.String(), nil
-}
-
-// sourceFiles lists the files that go into the zips (slash paths, sorted).
-func sourceFiles(src string) ([]string, error) {
-	var files []string
-	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, _ := filepath.Rel(src, p)
-		rel = filepath.ToSlash(rel)
-		name := d.Name()
-		if rel != "." && strings.HasPrefix(name, ".") {
-			if d.IsDir() {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if d.IsDir() {
-			if rel == "test" {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if rel == "manifest.json" || strings.HasSuffix(name, ".md") {
-			return nil
-		}
-		files = append(files, rel)
-		return nil
-	})
-	sort.Strings(files)
-	return files, err
-}
 
 // checkReferences makes sure every file the manifest names is packed.
 func checkReferences(m map[string]any, files []string) error {
@@ -235,36 +170,4 @@ func firefoxManifest(chrome map[string]any) ([]byte, error) {
 		return nil, err
 	}
 	return append(b, '\n'), nil
-}
-
-// zipTree zips files from src plus the given manifest, reproducibly.
-func zipTree(src string, files []string, manifest []byte) ([]byte, error) {
-	var buf bytes.Buffer
-	zw := zip.NewWriter(&buf)
-	write := func(name string, data []byte) error {
-		h := &zip.FileHeader{Name: name, Method: zip.Deflate, Modified: zipTime}
-		h.SetMode(0o644)
-		w, err := zw.CreateHeader(h)
-		if err != nil {
-			return err
-		}
-		_, err = w.Write(data)
-		return err
-	}
-	if err := write("manifest.json", manifest); err != nil {
-		return nil, err
-	}
-	for _, f := range files {
-		b, err := os.ReadFile(filepath.Join(src, filepath.FromSlash(f)))
-		if err != nil {
-			return nil, err
-		}
-		if err := write(f, b); err != nil {
-			return nil, err
-		}
-	}
-	if err := zw.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
 }

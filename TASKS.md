@@ -9,6 +9,24 @@ keep this list current in the same commit as the work, and delete a task when it
 Report on finishing: final SHA, checks run with counts, remaining risks, manual phone steps,
 and anything Sol (Codex) must pin or provide.
 
+## Browser extension onboarding
+
+- [x] Put a version-matched Chromium ZIP in Settings → Browser extension.
+  The read-only solcrypt.browser_extension action uses the release packer,
+  checks the manifest version and ID, and supplies a SHA-256 for the UI.
+- [x] Include solcrypt-native in the Linux SolCrypt app directory. Make
+  registration explicit on the browser desktop, scoped to one browser.
+  The helper-only source ZIP builds offline with Go 1.27.5. No web action
+  installs software or changes a browser profile.
+- [x] Disposable Sol a2e4901d and Chromium checks covered the actual Settings
+  download against make extension, missing profile and local vault, refusal
+  over SSH or SOL_API, repeat registration, existing records, native save,
+  lock and refill. Content-script clicks used fixture messaging.
+- [ ] On an approved desktop with extension loading allowed, verify Brave
+  Load unpacked → Test connection → Save → refill as one installed flow.
+  Managed Chromium blocked extension installation here. Sol's separate
+  distribution must carry the helper alongside the app if it repacks it.
+
 ## Raypass · interaction and lock-state follow-ups
 
 The interaction and lock-state pass is done (83cca8e, 2026-12-13): one item menu for right-click,

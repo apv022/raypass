@@ -189,6 +189,7 @@ locked. Secrets are only in outputs of actions marked **reveals**; those are `ap
 
 | Action | Effect | Input | Output |
 |---|---|---|---|
+| `solcrypt.browser_extension` | read | optional `helper_source` | `{"version","sha256","data"}` (base64 ZIP, self only, works locked, no activity or host writes) |
 | `raypass.status` | read | – | `{"initialized","locked","items","trash","orphaned","orphaned_keyrings","auto_lock","clip_clear","kdf_iter","locks_in"}` |
 | `raypass.setup` | write, agents | `password` | `{"ok":true}` (unlocked) |
 | `raypass.unlock` | write, agents | `password` | `{"ok":true}` |
@@ -311,6 +312,12 @@ live TOTP ring, edit forms per type, generator, import/export. Clipboard is clea
 from any call and on a locked state from `/lockstate`. Every value from data is escaped (textContent, never innerHTML with data).
 
 ## Browser extension (`extension/`, Manifest V3, Chrome family and Firefox)
+
+Settings offers the Chromium ZIP from the running build. Its manifest version and
+public ID must match the app and host. The optional helper source comes from the
+same build. The desktop-only Linux command `solcrypt-native register brave`
+(also `chromium` or `chrome`) targets one existing profile and requires an existing
+local vault. Neither the web app nor a native messaging request can invoke it.
 
 The extension holds no secrets and no keys. It talks to a **native messaging host**,
 `raypass-native` (Go, stdlib only, `cmd/raypass-native`), which runs

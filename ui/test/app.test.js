@@ -346,3 +346,40 @@ test('app: editable and selectable text keeps the browser\'s own selection and m
     assert.ok(!menu(a), 'no item menu while typing');
   } finally { a.close(); }
 });
+
+test('settings: browser setup only downloads checked bytes and never registers a remote host', async () => {
+  const a = await openApp();
+  try {
+    await unlock(a);
+    a.$('[data-view="settings"]').click();
+    const guide = await until(() => a.$('.browser-setup'), 'browser setup');
+    guide.querySelector('summary').click();
+    assert.ok(guide.open);
+    assert.ok(guide.textContent.includes('Load unpacked'));
+    assert.ok(guide.textContent.includes('Never run this on the vault server'));
+    assert.ok(a.$('#ext-register').textContent.endsWith('register brave'));
+    const select = a.$('#ext-browser');
+    select.value = 'chromium';
+    select.dispatchEvent(new a.win.Event('change', { bubbles: true }));
+    assert.equal(a.$('#ext-page').textContent, 'chrome://extensions');
+    assert.ok(a.$('#ext-register').textContent.endsWith('register chromium'));
+    const downloads = [];
+    a.win.HTMLAnchorElement.prototype.click = function () { downloads.push(this.download); };
+    const button = a.$('[data-s="extension"]');
+    const start = a.fake.calls.length;
+    button.click();
+    await until(() => !button.disabled, 'checksum');
+    assert.deepEqual(downloads, ['solcrypt-extension-1.2.3-chrome.zip']);
+    const helper = a.$('[data-s="helper"]');
+    helper.click();
+    await until(() => !helper.disabled, 'helper source');
+    assert.equal(downloads[1], 'solcrypt-native-1.2.3-source.zip');
+    assert.ok(a.$('#helper-build').textContent.endsWith('register chromium'));
+    a.fake.extension.data = 'YWJk';
+    button.click();
+    await until(() => !button.disabled, 'corrupt ZIP rejected');
+    assert.equal(downloads.length, 2);
+    assert.ok(a.$('#ext-status').textContent.includes('Verification failed'));
+    assert.deepEqual(a.fake.calls.slice(start), ['browser_extension', 'browser_extension', 'browser_extension']);
+  } finally { a.close(); }
+});

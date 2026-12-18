@@ -31,8 +31,8 @@
     <h2>Install the native host</h2>
     <p class="muted">The extension cannot run programs on its own. <span class="mono">solcrypt-native</span> is the small program it talks to; it runs <span class="mono">sol do solcrypt.…</span> as you and passes the answer back. Install it once per computer:</p>
     <ol>
-      <li>Build or download it: <code>make build</code> in the SolCrypt source puts it at <code>bin/solcrypt-native</code> (or <code>go install github.com/apv022/solcrypt/cmd/solcrypt-native@latest</code>).</li>
-      <li>Register it with your browsers:<pre class="mono" id="cmd"></pre></li>
+      <li>On Linux with Brave or Chromium, open <b>Settings → Browser extension</b> in SolCrypt. Follow the single-browser instructions on this desktop, then skip to step 3.</li>
+      <li>For other platforms, use the matching release helper on the browser computer. Register it with your installed browsers using<pre class="mono" id="cmd"></pre></li>
       <li>Restart the browser, then press <b>Test connection</b>.</li>
     </ol>
     <p class="muted">Sol must be running (<code>sol</code>) and the SolCrypt app installed in it. If your browser does not see Sol's data folder, start the install with <code>SOL_DIR=…</code> set: the host remembers it.</p>

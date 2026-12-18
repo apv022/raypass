@@ -9,6 +9,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/apv022/solcrypt/internal/browserzip"
 )
 
 // The real extension packs, both zips are reproducible, and the Firefox manifest is right.
@@ -97,16 +99,16 @@ func TestChromeIDMatchesHost(t *testing.T) {
 	}
 	var m map[string]any
 	json.Unmarshal(raw, &m)
-	id, err := idFromKey(str(m["key"]))
-	if err != nil || id != chromeID {
+	id, err := browserzip.IDFromKey(str(m["key"]))
+	if err != nil || id != browserzip.ChromeID {
 		t.Fatalf("%s %v", id, err)
 	}
 	src, err := os.ReadFile("../solcrypt-native/install.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := regexp.MustCompile(`devChromeID = "([a-p]{32})"`).FindSubmatch(src); got == nil || string(got[1]) != chromeID {
-		t.Fatalf("cmd/solcrypt-native devChromeID %q, want %s", got, chromeID)
+	if got := regexp.MustCompile(`devChromeID = "([a-p]{32})"`).FindSubmatch(src); got == nil || string(got[1]) != browserzip.ChromeID {
+		t.Fatalf("cmd/solcrypt-native devChromeID %q, want %s", got, browserzip.ChromeID)
 	}
 }
 
@@ -174,10 +176,10 @@ func TestEquivalentMatchesURLMatch(t *testing.T) {
 }
 
 func TestIDFromKnownKey(t *testing.T) {
-	if _, err := idFromKey("not base64!"); err == nil {
+	if _, err := browserzip.IDFromKey("not base64!"); err == nil {
 		t.Fatal("bad key accepted")
 	}
-	id, _ := idFromKey("AAAA")
+	id, _ := browserzip.IDFromKey("AAAA")
 	if len(id) != 32 || strings.Trim(id, "abcdefghijklmnop") != "" {
 		t.Fatalf("%q", id)
 	}
