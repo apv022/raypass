@@ -81,6 +81,26 @@ The threat model is spelled out in [design/DESIGN.md](design/DESIGN.md).
 
 ## Download
 
+### First install on Linux
+
+Start Sol first. Run as the user who owns that node on x86_64 or aarch64.
+Have `sol`, curl, Python 3.8+ and OpenSSL 3.5+ with ML-DSA-87 on PATH.
+For an existing Raypass vault, complete the recovery and migration checks above first. This command cannot migrate Raypass. It leaves the optional native messaging helper and browser extensions alone.
+
+```sh
+curl -qfsSL --proto '=https' https://raw.githubusercontent.com/apv022/solcrypt/refs/heads/claude/funny-tesla-b27qm0/install.sh | sh
+```
+
+This trusts the script on the default branch. You can download and inspect
+it first. It checks the stable GitHub release against Sol's pinned publisher
+key and verifies the complete platform app bundle before calling
+`sol app install` on the local Unix socket. Set `SOL_DIR` to select a local
+profile. Avoid concurrent installs. Existing registrations are left unchanged.
+Use `sol update --app solcrypt --check` and then `sol update --app solcrypt`
+for later updates. No dependencies are installed.
+
+### Other install options
+
 Prebuilt binaries are on the [Releases page](https://github.com/apv022/solcrypt/releases): the
 desktop app and native host for Linux, macOS and Windows (amd64 and arm64), the browser extension
 for Chrome-family browsers and Firefox, the Android APK, and `SHA256SUMS`. Unpack the archive for
